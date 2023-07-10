@@ -1,0 +1,13 @@
+%dw 2.0
+
+type auto_ad657dc6_3cfc_4b46_8b04_86471e7dabe5_Output_Payload = {
+  sequence: Array<String>, 
+  include: Array<String>, 
+  exclude: Array<String>, 
+  date_To: String, 
+  resourceType: "Condition" | "MedicationRequest" | "Organization" | "Patient" | "OrganizationAffiliation" | "DiagnosticReport" | "Process" | "Coverage" | "RelatedPerson" | "MedicalStatement" | "ServiceRequest" | "Practitioner" | "AllergyIntolerance" | "Observation" | "Medication" | "Encounter" | "Procedure" | "MedicationStatement" | "Location", 
+  date_from: String, 
+  status: "Finished" | "Stopped" | "Running" | "Error", 
+  _?: Any
+}
+

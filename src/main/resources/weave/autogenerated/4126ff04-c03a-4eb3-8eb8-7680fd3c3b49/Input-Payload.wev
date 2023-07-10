@@ -1,0 +1,15 @@
+%dw 2.0
+
+type auto_4126ff04_c03a_4eb3_8eb8_7680fd3c3b49_Input_Payload = {
+  date_To: String, 
+  rows: {
+    processed: Number, 
+    total: Number, 
+    blockSize: Number, 
+    _?: Any
+  }, 
+  date_from: String, 
+  status: "Error", 
+  _?: Any
+}
+

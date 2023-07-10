@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_0d2fe58e_2de1_4a78_ba52_cc1cacae5705_Output_Attributes = {|
+  statusCode: Number, 
+  reasonPhrase: String, 
+  headers: { _?: String }
+|} {"typeAlias": "HttpResponseAttributes",
+"typeId": "org.mule.extension.http.api.HttpResponseAttributes"}
+

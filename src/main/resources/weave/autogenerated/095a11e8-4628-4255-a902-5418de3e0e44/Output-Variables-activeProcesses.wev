@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_095a11e8_4628_4255_a902_5418de3e0e44_Output_Variables_activeProcesses = Array<Nothing>
+

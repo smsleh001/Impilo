@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_4126ff04_c03a_4eb3_8eb8_7680fd3c3b49_Output_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| resourceType: "Location" |}, 
+  version: String, 
+  localAddress: String
+|}
+

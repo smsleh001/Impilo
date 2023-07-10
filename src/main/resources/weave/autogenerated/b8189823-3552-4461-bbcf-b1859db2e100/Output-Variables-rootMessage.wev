@@ -1,0 +1,56 @@
+%dw 2.0
+
+type auto_b8189823_3552_4461_bbcf_b1859db2e100_Output_Variables_rootMessage = {|
+  payload: {
+    contained?: Array<{      meta?: {        extension?: Array<anonymousType_3> {"description": "Additional Content defined by implementations - from Element: extension (recursive)\n"}, 
+        id?: String, 
+        _?: Any
+      }, 
+      implicitRules?: String, 
+      language?: String, 
+      id?: String, 
+      _?: Any
+    } {"description": "Base Resource"}> {"description": "Contained, inline Resources"}, 
+    extension?: Array<anonymousType_3> {"description": "Additional Content defined by implementations"}, 
+    issue: anonymousType_3, 
+    meta?: anonymousType_3, 
+    modifierExtension?: Array<anonymousType_3> {"description": "Extensions that cannot be ignored"}, 
+    implicitRules?: String, 
+    language?: String, 
+    id?: String, 
+    text?: {
+      div: String, 
+      status: String, 
+      _?: Any
+    } {"description": "Text summary of the resource, for human interpretation"}, 
+    _?: Any
+  } {"description": "Information about the success/failure of an action. Elements defined in Ancestors id, meta, implicitRules, language, text, contained, extension, modifierExtension"}, 
+  attributes: {|
+    clientCertificate?: {|
+      publicKey?: {|  |}, 
+      "type"?: String, 
+      encoded?: Binary
+    |}, 
+    headers: {|  |}, 
+    listenerPath: String, 
+    method: String, 
+    queryParams: {|  |}, 
+    queryString: String, 
+    relativePath: String, 
+    remoteAddress: String, 
+    requestPath: String, 
+    requestUri: String, 
+    scheme: String, 
+    uriParams: {|  |}, 
+    version: String, 
+    localAddress: String
+  |}
+|} {"typeId": "org.mule.runtime.api.message.Message"}
+type anonymousType_3 = {
+  extension?: Array<anonymousType_3> {"description": "Additional Content defined by implementations - from Element: extension (recursive)\n"}, 
+  id?: String, 
+  _?: Any
+}
+
+
+

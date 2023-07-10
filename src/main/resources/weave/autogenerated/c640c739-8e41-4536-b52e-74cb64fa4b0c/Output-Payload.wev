@@ -1,0 +1,15 @@
+%dw 2.0
+
+type auto_c640c739_8e41_4536_b52e_74cb64fa4b0c_Output_Payload = {
+  date_To: String, 
+  rows: {
+    processed: Number, 
+    total: Number, 
+    blockSize: Number, 
+    _?: Any
+  }, 
+  date_from: String, 
+  status: "Finished" | "Stopped" | "Running" | "Error", 
+  _?: Any
+}
+
