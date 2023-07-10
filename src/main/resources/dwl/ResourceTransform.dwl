@@ -1,6 +1,6 @@
-fun transform(op : "Organization", payload) = payload
-fun transform(op : "Location") = payload
-fun transform(op : "Practitioner") = payload
-fun transform(op : "Patient", payload) = payload
-fun transform(op : "RelatedPerson") = payload
-fun transform(op : "Encounter") = payload
+fun transform(op : "Organization", resource) = resource
+fun transform(op : "Location", resource) = resource
+fun transform(op : "Practitioner", resource) = resource
+fun transform(op : "Patient", resource) = resource
+fun transform(op : "RelatedPerson", resource) = resource
+fun transform(op : "Encounter", resource) = resource

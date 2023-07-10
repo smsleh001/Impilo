@@ -47,7 +47,7 @@ output application/json
 	</flow>
 	<flow name="utility-set-resource-start" doc:id="cb9b6ff5-158b-4787-a9eb-a2ae73c7c82a" >
 		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_from]" doc:name="Set From Timestamp" doc:id="7f30ac99-07d1-488b-a202-7b7b573756d4" variableName="process.timestamp.from" />
-		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_To]" doc:name="Set To Timestamp" doc:id="55ed9703-bfcb-41f4-a52a-49b92300330c" variableName="process.timestamp.to" />
+		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_to]" doc:name="Set To Timestamp" doc:id="55ed9703-bfcb-41f4-a52a-49b92300330c" variableName="process.timestamp.to" />
 		<set-variable value="1" doc:name="Set Page Offset" doc:id="e0b38c36-0a47-41c6-badc-0cd3ceb4bc43" variableName="pageOffset"/>
 		<os:retrieve doc:name="Retrieve Status" doc:id="fd34fe7f-869a-4b60-b51d-5af586e84d76" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0

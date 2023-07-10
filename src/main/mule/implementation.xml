@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
 	</flow>
@@ -55,7 +56,7 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		<logger level="INFO" doc:name="Logger" doc:id="8a0f871b-7559-4925-9071-7d27a73d105f" message="Process Additional Function"/>
 	</flow>
 	<flow name="implementation-sync-resource-process-transform" doc:id="3c099565-71b4-4890-ac56-7b97a9dcd47e" >
-		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType)]" doc:name="Set Transform Function" doc:id="7ef47b69-877d-4bdd-a2c3-a2aa3648781f" variableName="transformFunction"/>
+		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType ++ &quot;.function&quot;)]" doc:name="Set Transform Function" doc:id="7ef47b69-877d-4bdd-a2c3-a2aa3648781f" variableName="transformFunction"/>
 		<choice doc:name="Choice" doc:id="0cce7599-2476-42fe-8e16-e1793ffe8cbd">
 			<when expression="#[!isEmpty(vars.transformFunction)]">
 				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="5e71fd7c-f01c-4a5f-9f12-a5a7c7cc5066" />
@@ -72,6 +73,65 @@ output application/json
 changeResourceContext(normalize(payload.resource))]]></ee:set-payload>
 					</ee:message>
 				</ee:transform>
+		<flow-ref doc:name="Send resource to SAPI" doc:id="f3e29d72-bd39-40cd-bb98-7dfcfcbd697b" name="implementation-send-resource-to-sapi"/>
+	</flow>
+	<flow name="implementation-send-resource-to-sapi" doc:id="cb89d304-2c89-426c-a238-5353413cf9ab" >
+		<logger level="INFO" doc:name="Logger" doc:id="5583c3f9-2ee4-4e28-b770-9f7b36ac4ac3" />
+		<choice doc:name="Choice" doc:id="61c67ea7-903d-4354-9161-c8cae732b1f5" >
+			<when expression="#[vars.callLocation == 'admin']" >
+				<logger level="INFO" doc:name="Logger" doc:id="d466d591-5ac4-4722-9322-156d4c2a684a" message="START"/>
+				<http:request method="POST" doc:name="Health Cloud Admin API" doc:id="8a27c3aa-7aee-45d2-b7bc-b9f70ca813e7" config-ref="HTTP_HC_Admin_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.administration.idleTimeout}" >
+					<error-mapping sourceType="HTTP:CONNECTIVITY" targetType="APP:BAD_REQUEST" />
+					<error-mapping sourceType="HTTP:INTERNAL_SERVER_ERROR" targetType="APP:BAD_REQUEST" />
+					<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Accept" : "application/fhir+json",
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+				</http:request>
+				<logger level="INFO" doc:name="Logger" doc:id="f8c89452-cbd0-4941-a52d-6bf0b0c00854" message="END"/>
+			</when>
+			<when expression="#[vars.callLocation == 'clinical']" >
+				<http:request method="POST" doc:name="Health Cloud Clinical API" doc:id="d42f979b-6cb1-4f1c-bd73-7bc93d45cd77" config-ref="HTTP_HC_Clinical_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.clinical.idleTimeout}" >
+					<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+				</http:request>
+			</when>
+			<when expression="#[vars.callLocation == 'diagnostic']" >
+				<http:request method="POST" doc:name="Health Cloud Diagnostic API" doc:id="da3f4d7d-8cbf-4482-8bac-36c6ed5f11d4" config-ref="HTTP_HC_Diagnostic_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.diagnostic.idleTimeout}" >
+					<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+				</http:request>
+			</when>
+			<when expression="#[vars.callLocation == 'medication']" >
+				<http:request method="POST" doc:name="Health Cloud Medication API" doc:id="3e8c5da7-bc62-480f-a471-899771b3c96a" config-ref="HTTP_HC_Medication_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.medication.idleTimeout}" >
+					<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+				</http:request>
+			</when>
+			<when expression="#[vars.callLocation == 'workflow']" >
+				<http:request method="POST" doc:name="Health Cloud Workflow API" doc:id="f1f689e4-93c7-4bd2-94c5-67fbc8451aa9" config-ref="HTTP_HC_Workflow_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.workflow.idleTimeout}" >
+					<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+				</http:request>
+			</when>
+			<otherwise >
+				<raise-error doc:name="Raise error" doc:id="26ba2ab7-86e1-46c1-9b0d-411974d99a3c" type="EMR:NOT_FOUND" description="Unable to determine resource API location" />
+			</otherwise>
+		</choice>
 	</flow>
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
 		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block"/>

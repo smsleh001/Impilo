@@ -38,7 +38,7 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 {
 	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
 	(Mule::p('emr.resource.parameters.pageOffset')) : vars.pageOffset,
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'resource.date.from' default (Mule::p('process.default.fromDate'))
+	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'process.timestamp.from' default (Mule::p('process.default.fromDate'))
 }]]]></http:query-params>
 		</http:request>
 	</flow>

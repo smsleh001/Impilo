@@ -207,6 +207,7 @@ sfdc:
     protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -218,6 +219,7 @@ sfdc:
     protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -229,6 +231,7 @@ sfdc:
     protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -240,6 +243,7 @@ sfdc:
     protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -251,6 +255,7 @@ sfdc:
     protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
