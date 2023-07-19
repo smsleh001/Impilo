@@ -1,6 +1,6 @@
 %dw 2.0
 
-type auto_b894d6d5_ade2_49bc_a097_0ac66f70d6c0_Input_Attributes = {|
+type auto_cdf2bdc1_a4ff_478e_8a38_faf1e69b0a88_Output_Attributes = {|
   clientCertificate?: {|
     publicKey?: {|  |}, 
     "type"?: String, 
@@ -16,7 +16,7 @@ type auto_b894d6d5_ade2_49bc_a097_0ac66f70d6c0_Input_Attributes = {|
   requestPath: String, 
   requestUri: String, 
   scheme: String, 
-  uriParams: {| resourceType: "Location" |}, 
+  uriParams: {| resourceType: String |}, 
   version: String, 
   localAddress: String
 |}

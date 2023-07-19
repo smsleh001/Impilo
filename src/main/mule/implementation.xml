@@ -17,7 +17,7 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 			<flow-ref doc:name="Get Process Status" doc:id="ab5129fd-cd8a-4eea-a1e1-ee746388f9a9" name="utility-get-process-status" target="processStatus"/>
 			<choice doc:name="Choice" doc:id="3fb37123-fada-46ef-a393-c0a2d91180ed" >
 				<when expression="#[vars.processStatus.status == 'Running']">
-					<flow-ref doc:name="implementation-sync-resource" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource" />
+					<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
 				</when>
 			</choice>
 		</foreach>
@@ -25,7 +25,22 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	<flow name="implementation-setup-sync-resource" doc:id="f477ddc1-b925-4061-ac5d-79b8b45df6d3" >
 		<set-variable value="#[attributes.uriParams.'resourceType']" doc:name="Set Resource Type" doc:id="bda3128a-be74-4483-8cda-fd82a1fb2130" variableName="resourceType"/>
 		<flow-ref doc:name="utility-set-resource-start" doc:id="18b4f6f2-dcab-45c0-9c84-d609d74945d4" name="utility-set-resource-start"/>
-		<flow-ref doc:name="implementation-sync-resource" doc:id="36d39326-77c8-4a4e-8d2f-db9c7e0202fe" name="implementation-sync-resource"/>
+		<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="36d39326-77c8-4a4e-8d2f-db9c7e0202fe" name="implementation-sync-resource-OfType"/>
+	</flow>
+	<flow name="implementation-sync-resource-OfType" doc:id="cdf2bdc1-a4ff-478e-8a38-faf1e69b0a88" >
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('emr.resource.' ++ vars.resourceType ++ '.sequence') splitBy (',')]" doc:name="Set Resource Sequence" doc:id="60a2d2c9-9c54-4e4d-80b2-f2e1d021cd0e" variableName="resourceSequence"/>
+		<choice doc:name="Choice" doc:id="9d7a6147-3057-4848-9ea9-182750f6a130" >
+			<when expression="#[!isEmpty(vars.resourceSequence)]">
+				<foreach doc:name="For Each" doc:id="0ea85f43-0dbf-4065-926d-0877acce7e31" collection="vars.resourceSequence">
+					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Util&#10;&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload)]" doc:name="Set query parameters" doc:id="1232ee03-b289-4598-a9ea-b9b61568120a" variableName="queryParameters" />
+					<flow-ref doc:name="implementation-sync-resource" doc:id="72deacf9-8a59-4aac-b360-579d3f82d586" name="implementation-sync-resource" />
+				</foreach>
+			</when>
+			<otherwise >
+				<set-variable value="#['']" doc:name="Clear query parameters" doc:id="39331023-e491-4ed0-9378-37be012fd177" variableName="queryParameters"/>
+				<flow-ref doc:name="implementation-sync-resource" doc:id="74912deb-6f11-452e-b8b9-5b12ed18ec3a" name="implementation-sync-resource"/>
+			</otherwise>
+		</choice>
 	</flow>
 	<flow name="implementation-sync-resource" doc:id="b894d6d5-ade2-49bc-a097-0ac66f70d6c0" >
 		<set-variable value="#[Mule::p('emr.resources.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
@@ -33,24 +48,33 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	</flow>
 	<flow name="implementation-sync-resource-process" doc:id="0af2223d-0987-49c4-bde0-161c63ec6134" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submission Array" doc:id="4aad7127-e047-4025-8558-d8bbdbb4adc2" variableName="submitResources"/>
-		<foreach doc:name="For Each Resource" doc:id="4b4ce811-24a7-4fdb-9556-1e3a83b3cab2" collection="#[payload.entry]">
-			<flow-ref doc:name="Process Transform" doc:id="2510d51c-0c2f-48fc-a36a-f481eeb101f6" name="implementation-sync-resource-process-transform"/>
+		<foreach doc:name="For Each Resource" doc:id="4b4ce811-24a7-4fdb-9556-1e3a83b3cab2" collection="#[payload]">
+			<flow-ref doc:name="implementation-sync-resource-process-transform" doc:id="2510d51c-0c2f-48fc-a36a-f481eeb101f6" name="implementation-sync-resource-process-transform"/>
 			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.submitResources &lt;&lt; {resource: payload}]" doc:name="Add Resource" doc:id="656332bc-f4d7-44b4-9df1-594cf938ef5a" variableName="submitResources"/>
 		</foreach>
-		<flow-ref doc:name="Write Resources to HealthCloud" doc:id="15457271-524d-40b8-9eb3-6991da9d5fdc" name="healthcloud-write-resources" target="writeResult"/>
+		<set-payload value="#[vars.submitResources]" doc:name="Set Payload to submitResources" doc:id="83adb7f6-acf0-4e5a-87a3-1c24fe2f1aa4" />
+		<flow-ref doc:name="implementation-sync-resource-write-group" doc:id="fac1c4d6-af50-4f9b-9919-89ec164b1d0e" name="implementation-sync-resource-write-group"/>
+	</flow>
+	<flow name="implementation-sync-resource-write-group" doc:id="fbe8c54e-c204-4214-adf8-5a4edeb27cca" >
+		<flow-ref doc:name="Write Resources to HealthCloud" doc:id="15457271-524d-40b8-9eb3-6991da9d5fdc" name="healthcloud-write-resources" target="writeResult" />
 		<set-variable value="#[Mule::p('process.additional.' ++ vars.resourceType) default []]" doc:name="Set Additional Functions" doc:id="3b122b5e-77cf-436f-bb35-58db2250597a" variableName="additionalFunctions" />
 		<foreach doc:name="For Each Function" doc:id="717fd27c-b594-4522-8752-a04cf16aebcd" collection="#[vars.additionalFunctions]">
-			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Initialize Additional Array" doc:id="78fd0fd4-43f8-4661-9699-68ab51999c0b" variableName="additionalResources"/>
-			<foreach doc:name="For Each Resource" doc:id="a602db1e-10f6-4fe7-8405-7c131de62d89" collection="#[payload.entry]" >
+			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Initialize Additional Array" doc:id="78fd0fd4-43f8-4661-9699-68ab51999c0b" variableName="additionalResources" />
+			<foreach doc:name="For Each Resource" doc:id="a602db1e-10f6-4fe7-8405-7c131de62d89" collection="#[payload]">
 				<flow-ref doc:name="Process Transform" doc:id="79171d56-adde-4c45-8f23-8a6882a0192b" name="implementation-sync-resource-process-additional" />
 				<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.additionalResources &lt;&lt; payload]" doc:name="Add Resource" doc:id="ff6cb457-51b4-438a-9543-d24e371c5dde" variableName="additionalResources" />
 			</foreach>
-			<choice doc:name="Choice" doc:id="c2f046cc-bd00-4c8b-9a40-350ab492bb17" >
+			<choice doc:name="Choice" doc:id="c2f046cc-bd00-4c8b-9a40-350ab492bb17">
 				<when expression="#[!isEmpty(vars.additionalResources)]">
 					<flow-ref doc:name="Write Resources to HealthCloud" doc:id="df376829-c8e0-415f-8f68-710714c41bfa" name="healthcloud-write-resources" />
 				</when>
 			</choice>
 		</foreach>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="83f74a75-c5c6-4959-a44d-790763c2baaa" >
+				<logger level="ERROR" doc:name="Logger - Error Write Resources" doc:id="a45fefaa-99ff-4b73-8464-7aed069fd6e7" message="#[%dw 2.0&#10;fun extractError(err) =	if(!isEmpty(err.muleMessage.typeValue.value))&#10;		err.muleMessage.typeValue.value&#10;	else if(!isEmpty(err.exception.errorMessage))&#10;		err.exception.errorMessage&#10;	else&#10;		err.detailedDescription&#10;---&#10;'Error writing ' ++ vars.resourceType ++ ' to HealthCloud [' ++ extractError(error) ++ ']']"/>
+			</on-error-continue>
+		</error-handler>
 	</flow>
 	<flow name="implementation-sync-resource-process-additional" doc:id="dfc039de-3c43-45a1-b9df-f92491a341c5" >
 		<logger level="INFO" doc:name="Logger" doc:id="8a0f871b-7559-4925-9071-7d27a73d105f" message="Process Additional Function"/>
@@ -59,10 +83,7 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType ++ &quot;.function&quot;)]" doc:name="Set Transform Function" doc:id="7ef47b69-877d-4bdd-a2c3-a2aa3648781f" variableName="transformFunction"/>
 		<choice doc:name="Choice" doc:id="0cce7599-2476-42fe-8e16-e1793ffe8cbd">
 			<when expression="#[!isEmpty(vars.transformFunction)]">
-				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="5e71fd7c-f01c-4a5f-9f12-a5a7c7cc5066" />
-			</when>
-		</choice>
-		<ee:transform doc:name="Transform Message" doc:id="2f6c1a98-3933-42f3-a908-c338bdbfb413">
+				<ee:transform doc:name="Transform Message" doc:id="2f6c1a98-3933-42f3-a908-c338bdbfb413">
 					<ee:message>
 						<ee:set-payload><![CDATA[%dw 2.0
 import normalize from dwl::Normalize::NormalizeUtils
@@ -70,67 +91,11 @@ import changeResourceContext from dwl::Context::ContextUtils
 
 output application/json
 ---
-changeResourceContext(normalize(payload.resource))]]></ee:set-payload>
+changeResourceContext(normalize(payload))]]></ee:set-payload>
 					</ee:message>
 				</ee:transform>
-		<flow-ref doc:name="Send resource to SAPI" doc:id="f3e29d72-bd39-40cd-bb98-7dfcfcbd697b" name="implementation-send-resource-to-sapi"/>
-	</flow>
-	<flow name="implementation-send-resource-to-sapi" doc:id="cb89d304-2c89-426c-a238-5353413cf9ab" >
-		<logger level="INFO" doc:name="Logger" doc:id="5583c3f9-2ee4-4e28-b770-9f7b36ac4ac3" />
-		<choice doc:name="Choice" doc:id="61c67ea7-903d-4354-9161-c8cae732b1f5" >
-			<when expression="#[vars.callLocation == 'admin']" >
-				<logger level="INFO" doc:name="Logger" doc:id="d466d591-5ac4-4722-9322-156d4c2a684a" message="START"/>
-				<http:request method="POST" doc:name="Health Cloud Admin API" doc:id="8a27c3aa-7aee-45d2-b7bc-b9f70ca813e7" config-ref="HTTP_HC_Admin_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.administration.idleTimeout}" >
-					<error-mapping sourceType="HTTP:CONNECTIVITY" targetType="APP:BAD_REQUEST" />
-					<error-mapping sourceType="HTTP:INTERNAL_SERVER_ERROR" targetType="APP:BAD_REQUEST" />
-					<http:headers ><![CDATA[#[output application/java
----
-{
-	"Accept" : "application/fhir+json",
-	"Content-Type" : "application/fhir+json"
-}]]]></http:headers>
-				</http:request>
-				<logger level="INFO" doc:name="Logger" doc:id="f8c89452-cbd0-4941-a52d-6bf0b0c00854" message="END"/>
+				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="5e71fd7c-f01c-4a5f-9f12-a5a7c7cc5066" />
 			</when>
-			<when expression="#[vars.callLocation == 'clinical']" >
-				<http:request method="POST" doc:name="Health Cloud Clinical API" doc:id="d42f979b-6cb1-4f1c-bd73-7bc93d45cd77" config-ref="HTTP_HC_Clinical_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.clinical.idleTimeout}" >
-					<http:headers ><![CDATA[#[output application/java
----
-{
-	"Content-Type" : "application/fhir+json"
-}]]]></http:headers>
-				</http:request>
-			</when>
-			<when expression="#[vars.callLocation == 'diagnostic']" >
-				<http:request method="POST" doc:name="Health Cloud Diagnostic API" doc:id="da3f4d7d-8cbf-4482-8bac-36c6ed5f11d4" config-ref="HTTP_HC_Diagnostic_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.diagnostic.idleTimeout}" >
-					<http:headers ><![CDATA[#[output application/java
----
-{
-	"Content-Type" : "application/fhir+json"
-}]]]></http:headers>
-				</http:request>
-			</when>
-			<when expression="#[vars.callLocation == 'medication']" >
-				<http:request method="POST" doc:name="Health Cloud Medication API" doc:id="3e8c5da7-bc62-480f-a471-899771b3c96a" config-ref="HTTP_HC_Medication_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.medication.idleTimeout}" >
-					<http:headers ><![CDATA[#[output application/java
----
-{
-	"Content-Type" : "application/fhir+json"
-}]]]></http:headers>
-				</http:request>
-			</when>
-			<when expression="#[vars.callLocation == 'workflow']" >
-				<http:request method="POST" doc:name="Health Cloud Workflow API" doc:id="f1f689e4-93c7-4bd2-94c5-67fbc8451aa9" config-ref="HTTP_HC_Workflow_Request_configuration" path='#["/" ++ vars.resourceType]' sendCorrelationId="AUTO" outputMimeType="application/fhir+json" sendBodyMode="ALWAYS" responseTimeout="${sfdc.workflow.idleTimeout}" >
-					<http:headers ><![CDATA[#[output application/java
----
-{
-	"Content-Type" : "application/fhir+json"
-}]]]></http:headers>
-				</http:request>
-			</when>
-			<otherwise >
-				<raise-error doc:name="Raise error" doc:id="26ba2ab7-86e1-46c1-9b0d-411974d99a3c" type="EMR:NOT_FOUND" description="Unable to determine resource API location" />
-			</otherwise>
 		</choice>
 	</flow>
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
@@ -138,22 +103,26 @@ changeResourceContext(normalize(payload.resource))]]></ee:set-payload>
 		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/>
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
-				<flow-ref doc:name="Process Resources" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process"/>
-				<flow-ref doc:name="utility-update-resource-post-process" doc:id="76269c5e-9b26-4d76-acca-76a175de4ba3" name="utility-update-resource-post-process"/>
+				<set-payload value="#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, fix(vars.resourceType, payload.entry) default [])]" doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+<!-- [STUDIO:"Set Payload as Resources"]				<set-payload value="#[%dw 2.0&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;&#45;&#45;-&#10;fix(vars.resourceType, payload.resource) default []]" doc:name="Set Payload as Resources" doc:id="290f9bb3-56a0-4509-9cf1-3fc089278ffe" /> [STUDIO] -->
+				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
+					<when expression="#[!isEmpty(payload)]">
+						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />
+						<flow-ref doc:name="utility-update-resource-post-process" doc:id="76269c5e-9b26-4d76-acca-76a175de4ba3" name="utility-update-resource-post-process" />
+					</when>
+				</choice>
 			</when>
 			<otherwise >
 				<flow-ref doc:name="Mark as Complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-update-resource-finished"/>
 			</otherwise>
 		</choice>
-		<choice doc:name="Choice" doc:id="37c4fd05-9f88-497f-9876-9526c1075e3b">
-			<when expression="#[(vars.resourceCount == vars.pageSize) and (vars.resourceCount &gt; 0)]">
-				<set-variable value="#[vars.pageOffset as Number + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset"/>
-				<flow-ref doc:name="Next Block" doc:id="5492bef8-53e4-472a-915d-2f6abd2add48" name="implementation-sync-resource-loop"/>
-			</when>
+		<set-variable value="#[vars.pageOffset as Number + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" />
+		<flow-ref doc:name="Next Block" doc:id="5492bef8-53e4-472a-915d-2f6abd2add48" name="implementation-sync-resource-loop" />
+<!-- [STUDIO:"Choice"]		<choice doc:name="Choice" doc:id="37c4fd05-9f88-497f-9876-9526c1075e3b">
 			<otherwise >
 				<flow-ref doc:name="Mark as Complete" doc:id="e18f5a29-edf8-47c3-8978-eeff30c5ea1f" name="utility-update-resource-finished" />
 			</otherwise>
-		</choice>
+		</choice> [STUDIO] -->
 	</flow>
 	<flow name="implementation-sync-process-stop" doc:id="45f75aa9-d9ca-43c2-a19e-680cf9fff2c1" >
 		<os:retrieve doc:name="Retrieve Status" doc:id="daa7f2a2-2e1f-4626-bb4e-0d4beefed6c0" key="status" objectStore="Processor_Object_Store">

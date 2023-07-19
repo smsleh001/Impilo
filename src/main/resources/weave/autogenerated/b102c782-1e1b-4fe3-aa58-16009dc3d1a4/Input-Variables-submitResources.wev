@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_b102c782_1e1b_4fe3_aa58_16009dc3d1a4_Input_Variables_submitResources = Array<Nothing>
+

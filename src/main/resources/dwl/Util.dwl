@@ -3,7 +3,7 @@
  */
 
 %dw 2.0
-
+import * from dw::core::Strings
 /**
  * Cleans the provided object of blank strings, null values,
  * empty objects, and empty arrays.
@@ -23,6 +23,22 @@ fun clean(obj:Object) = (
         )
     )
 )
+
+fun preProcessParameter(parameterString, parameterValue)= do {
+	var replaceVar = ((parameterString substringAfter ("\${")) substringBefore ("}")) replace "vars." with ""
+	---
+	if(!isEmpty(replaceVar))
+		parameterString replace ("@" ++ parameterValue ++ "@") with parameterValue
+	else
+		parameterString
+}
+
+fun wrapBundleEntries(entries) = {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": sizeOf(entries),
+    entry: entries
+}
 
 /**
  * Cleans the provided array of blank strings, null values,

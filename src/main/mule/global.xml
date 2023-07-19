@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
-	xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+<mule xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:tls="http://www.mulesoft.org/schema/mule/tls"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd
-http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd">
+http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
 		<http:request-config name="HTTP_EMR_Admin_Request_configuration" doc:name="HTTP Admin Request configuration" doc:id="b552f292-c780-43c1-a82e-4c142fd36be0" basePath="${emr.admin.basePath}" >
 		<http:request-connection host="${emr.admin.host}" port="${emr.admin.port}" protocol="${emr.admin.protocol}" connectionIdleTimeout="${emr.admin.responseTimeout}">
 			<reconnection >
@@ -75,9 +77,6 @@ http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/m
 	<configuration-properties doc:name="Configuration properties" doc:id="01bb12cc-f16d-4865-98fa-37c9c9d906e2" file="config\config-${mule.env}.yaml" />
 	<http:request-config name="HTTP_HC_Admin_Request_configuration" doc:name="HTTP Request configuration" doc:id="64390887-e715-4427-8b58-9b9c00e2c825" basePath="${sfdc.administration.basepath}" >
 		<http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}">
-			<http:proxy-config >
-				<http:proxy host="http://proxy.threatpulse.com" port="8080" />
-			</http:proxy-config>
 		</http:request-connection>
 	</http:request-config>
 	<http:request-config name="HTTP_HC_Clinical_Request_configuration" doc:name="HTTP Request configuration" doc:id="36071f86-372e-463e-819b-e1e31f86771a" basePath="${sfdc.clinical.basepath}" >
@@ -112,5 +111,12 @@ http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/m
 	<apikit:config outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" doc:name="Router" doc:id="e4589b67-ef8d-49fe-9a55-f00fea95b296" name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.5:raml:zip:fhir-to-fhir-sync-processor.raml" />
 	<http:listener-config name="fhir-to-fhir-sync-processor-httpListenerConfig" doc:name="HTTP Listener config" doc:id="a57ec4d9-a474-4606-bd4d-04f7c860c318" >
 		<http:listener-connection host="${http.host}" port="${http.private.port}" />
-	</http:listener-config>	
+	</http:listener-config>
+	<anypoint-mq:config name="Anypoint_MQ_Config" doc:name="Anypoint MQ Config" doc:id="b1aee445-ad53-43a3-99a4-13eff7c01c31" >
+		<anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}"/>
+	</anypoint-mq:config>
+	<secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="9b662713-5ad3-418e-bac9-1f4aeffc903b" file="config/config-secured-${mule.env}.yaml" key="${mule.key}">
+		<secure-properties:encrypt algorithm="Blowfish" />
+	</secure-properties:config>
+	<global-property doc:name="Global Property" doc:id="416bc495-5805-4396-898f-51a7d0a621a8" name="mule.key" value="secureLHC" />	
 </mule>

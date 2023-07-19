@@ -1,15 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api/current/mule-life-healthcare-fhir-admin-api.xsd
-http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
 		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="25">
-			<flow-ref doc:name="healthcloud-process-resource-block" doc:id="46c66bd2-f711-4e5b-b497-5de3a82be9f8" name="healthcloud-process-resource-block"/>
+			<logger level="DEBUG" doc:name="Logger - Block Request" doc:id="fe758f80-deb4-4a2f-bffc-86da72c04bd9" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"request": payload&#10;}]' category="Request"/>
+<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		payload.resource[selectIdentifier]&#10;	else&#10;		(payload.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
+			<set-payload value='#[%dw 2.0&#10;import wrapBundleEntries from dwl::Util&#10;output application/json&#10;---&#10;wrapBundleEntries(payload)]' doc:name="Wrap Payload" doc:id="188becb0-b48d-40dd-b28c-5bfe1d743537" />
+			<choice doc:name="Choice" doc:id="8d36b79b-7a87-47f5-8b30-9c9d051ea78e">
+				<when expression="!Mule::p('skipWrite')">
+					<anypoint-mq:publish doc:name="Publish" doc:id="f2b127e4-2f9c-473a-a93a-834e0da0c699" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" />
+					<flow-ref doc:name="healthcloud-write-contained" doc:id="5865ab75-1ec2-465a-be1e-51cb0deb24b8" name="healthcloud-write-contained"/>
+				</when>
+			</choice>
+			<!-- [STUDIO:"Until Successful (Retry 3)"]			<until-successful maxRetries="${process.retries.write}" doc:name="Until Successful (Retry 3)" doc:id="7151f18b-8ead-4cc7-871a-b18e63df679e" millisBetweenRetries="100">
+				<flow-ref doc:name="healthcloud-process-resource-block" doc:id="46c66bd2-f711-4e5b-b497-5de3a82be9f8" name="healthcloud-process-resource-block" />
+			</until-successful> [STUDIO] -->
+			<logger level="DEBUG" doc:name="Logger - Block Response" doc:id="cbc5e172-1752-4768-997c-29f90285abfb" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"response": payload&#10;}]' category="Response"/>
 		</foreach>
+	</flow>
+	<flow name="healthcloud-write-contained" doc:id="b102c782-1e1b-4fe3-aa58-16009dc3d1a4" >
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var definedSequence = Mule::p('process.contained.' ++ vars.resourceType ++ '.sequence') default []&#10;var containedTypes = payload..*resourceType distinctBy $&#10;---&#10;if(isEmpty(definedSequence))&#10;	containedTypes&#10;else&#10;	definedSequence]" doc:name="Set Sequence of Contained" doc:id="e2005e97-5812-414c-9be2-4d773bec4fec" variableName="containedResourcesTypes"/>
+		<choice doc:name="Choice" doc:id="ecf9aedc-55db-4b9f-bca6-bbb53fe90d66" >
+			<when expression="#[!isEmpty(vars.containedResourcesTypes)]">
+				<parallel-foreach doc:name="Parallel For Each ResourceType" doc:id="e253296b-2044-4365-8039-1d79d352b1ae" collection="vars.containedResourcesTypes" maxConcurrency="3" timeout="120000" target="containedResponse">
+			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="ee358105-1dff-41f1-a55f-7dfe34c8af59" variableName="resourceType" />
+			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="d62bce4a-5253-42a2-8438-f3b1ca996dee" name="implementation-sync-resource-OfType" />
+		</parallel-foreach>
+			</when>
+		</choice>
 	</flow>
 	<flow name="healthcloud-process-resource-block" doc:id="7e001962-f2bd-45d6-a509-009cf6c6cd6a">
 		<set-variable value="#[Mule::p('sfdc.resource.' ++ vars.resourceType ++ '.location' )]" doc:name="Set Call Location" doc:id="169439da-ae6c-4266-a4ea-eb73c6c9aad9" variableName="callLocation" />
@@ -36,41 +60,72 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	</flow>
 	<flow name="healthcloud-write-admin-resources" doc:id="2f50311a-cb44-41a2-af58-7750e913e617" >
 		<logger level="INFO" doc:name="Logger - START" doc:id="3e4951d2-168a-4eae-93e0-d0563f0750e8" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
-		<logger level="INFO" doc:name="Logger - Payload" doc:id="8f9c724a-96ba-4797-9bd0-fd217eeee8f4" message="#[%dw 2.0&#10;output application/json&#10;---&#10;payload.resource]" category="PAYLOADS"/>
-		<http:request method="POST" doc:name="HC Admin Resources" doc:id="42152854-0144-49cc-9368-2782bdb04282" config-ref="HTTP_HC_Admin_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
-			<http:body ><![CDATA[#[%dw 2.0
+		<choice doc:name="Choice" doc:id="197a6406-f405-4ab8-8c2d-9cd23ac88c07" >
+			<when expression="#[!Mule::p('skipWrite')]">
+				<http:request method="POST" doc:name="HC Admin Resources" doc:id="42152854-0144-49cc-9368-2782bdb04282" config-ref="HTTP_HC_Admin_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+			<http:body><![CDATA[#[%dw 2.0
 output application/json
 ---
-payload.resource]]]></http:body>
+payload]]]></http:body>
 		</http:request>
+			</when>
+		</choice>
 		<logger level="INFO" doc:name="Logger - STOP" doc:id="260f1950-998e-40fa-9107-85e70aacb19c" message="#['Written to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 	</flow>
 	<flow name="healthcloud-write-diagnostic-resources" doc:id="410e08a2-bfdb-436d-a86f-567fdd61b5cc" >
 		<logger level="INFO" doc:name="Logger - START" doc:id="dd240d82-f0b1-478f-a505-d5fecef836a4" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
-		<http:request method="POST" doc:name="HC Diagnostic Resources" doc:id="e6c7373f-ad0b-4de8-a45e-b25ed70146a5" config-ref="HTTP_HC_Diagnostic_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
-			<http:body ><![CDATA[#[payload.resource]]]></http:body>
+		<choice doc:name="Choice" doc:id="5b3fa738-5338-4429-846e-669c2ac0e9e7" >
+			<when expression="#[!Mule::p('skipWrite')]">
+				<http:request method="POST" doc:name="HC Diagnostic Resources" doc:id="e6c7373f-ad0b-4de8-a45e-b25ed70146a5" config-ref="HTTP_HC_Diagnostic_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+			<http:body><![CDATA[#[%dw 2.0
+output application/json
+---
+payload]]]></http:body>
 		</http:request>
+			</when>
+		</choice>
 		<logger level="INFO" doc:name="Logger - STOP" doc:id="2756b4c6-cf73-4a62-afd2-e3b79f282070" message="#['Written to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 	</flow>
 	<flow name="healthcloud-write-clinical-resources" doc:id="6d996d27-1748-4f22-84e4-ea27b88e6531" >
 		<logger level="INFO" doc:name="Logger - START" doc:id="e9871cae-20cc-4ad2-aaa7-a31f2e5df946" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
-		<http:request method="POST" doc:name="HC Clinical Resources" doc:id="7e6ef4e3-d013-434c-92c0-555d85f4c4da" config-ref="HTTP_HC_Clinical_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
-			<http:body ><![CDATA[#[payload.resource]]]></http:body>
+		<choice doc:name="Choice" doc:id="36677a42-a36e-447c-8137-abeaceb0a49c" >
+			<when expression="!Mule::p('skipWrite')">
+				<http:request method="POST" doc:name="HC Clinical Resources" doc:id="7e6ef4e3-d013-434c-92c0-555d85f4c4da" config-ref="HTTP_HC_Clinical_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+			<http:body><![CDATA[#[%dw 2.0
+output application/json
+---
+payload]]]></http:body>
 		</http:request>
+			</when>
+		</choice>
 		<logger level="INFO" doc:name="Logger - STOP" doc:id="efce864e-c485-4255-9d11-9647a0c6525d" message="#['Written to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 	</flow>
 	<flow name="healthcloud-write-medication-resources" doc:id="f0e62636-82a1-40ab-90aa-10bf8e7008d0" >
 		<logger level="INFO" doc:name="Logger - START" doc:id="d12734a8-a245-4b1a-91ef-9573b9bd3c61" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
-		<http:request method="POST" doc:name="HC Medication Resources" doc:id="1f0cd46f-bac8-4663-9157-bb3c8abad96d" config-ref="HTTP_HC_Medication_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
-			<http:body ><![CDATA[#[payload.resource]]]></http:body>
+		<choice doc:name="Choice" doc:id="2293c017-a230-433a-b92f-ba632c3308d5" >
+			<when expression="!Mule::p('skipWrite')">
+				<http:request method="POST" doc:name="HC Medication Resources" doc:id="1f0cd46f-bac8-4663-9157-bb3c8abad96d" config-ref="HTTP_HC_Medication_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+			<http:body><![CDATA[#[%dw 2.0
+output application/json
+---
+payload]]]></http:body>
 		</http:request>
+			</when>
+		</choice>
 		<logger level="INFO" doc:name="Logger - STOP" doc:id="8645c542-edf8-4d66-96a1-f97c9863fbb3" message="#['Written to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 	</flow>
 	<flow name="healthcloud-write-workflow-resources" doc:id="494dd9b3-3b98-4014-9c09-dc871b5ff5f8" >
 		<logger level="INFO" doc:name="Logger - START" doc:id="e5aa0019-7a5f-4455-a70d-72a6e92357ea" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP"/>
-		<http:request method="POST" doc:name="HC Workflow Resources" doc:id="bc97695d-0cbf-4a4f-a8e0-1a6b4c9c9c76" config-ref="HTTP_HC_Workflow_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
-			<http:body ><![CDATA[#[payload.resource]]]></http:body>
+		<choice doc:name="Choice" doc:id="8dc1e2a7-d558-4e61-a78a-784451594689" >
+			<when expression="!Mule::p('skipWrite')">
+				<http:request method="POST" doc:name="HC Workflow Resources" doc:id="bc97695d-0cbf-4a4f-a8e0-1a6b4c9c9c76" config-ref="HTTP_HC_Workflow_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+			<http:body><![CDATA[#[%dw 2.0
+output application/json
+---
+payload]]]></http:body>
 		</http:request>
+			</when>
+		</choice>
 		<logger level="INFO" doc:name="Logger - STOP" doc:id="aad0127c-a44d-4347-8f79-c4d9f508c0be" message="#['Written to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 	</flow>
 </mule>

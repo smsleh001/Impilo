@@ -1,6 +1,6 @@
 %dw 2.0
 
-type auto_b894d6d5_ade2_49bc_a097_0ac66f70d6c0_Output_Payload = {
+type auto_cdf2bdc1_a4ff_478e_8a38_faf1e69b0a88_Input_Variables_processStatus = {
   contained?: Array<{    meta?: {      extension?: Array<anonymousType_2> {"description": "Additional Content defined by implementations - from Element: extension (recursive)\n"}, 
       id?: String, 
       _?: Any
@@ -19,7 +19,7 @@ type auto_b894d6d5_ade2_49bc_a097_0ac66f70d6c0_Output_Payload = {
   id?: String, 
   text?: {
     div: String, 
-    status: "empty", 
+    status: String, 
     _?: Any
   } {"description": "Text summary of the resource, for human interpretation"}, 
   _?: Any

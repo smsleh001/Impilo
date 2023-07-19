@@ -16,7 +16,7 @@ type auto_f477ddc1_b925_4061_ac5d_79b8b45df6d3_Output_Attributes = {|
   requestPath: String, 
   requestUri: String, 
   scheme: String, 
-  uriParams: {| resourceType: "Condition" | "MedicationRequest" | "Organization" | "Patient" | "OrganizationAffiliation" | "DiagnosticReport" | "Coverage" | "RelatedPerson" | "MedicalStatement" | "ServiceRequest" | "Practitioner" | "AllergyIntolerance" | "Observation" | "Medication" | "Encounter" | "Procedure" | "MedicationStatement" | "Location" |}, 
+  uriParams: {| resourceType: String |}, 
   version: String, 
   localAddress: String
 |}
