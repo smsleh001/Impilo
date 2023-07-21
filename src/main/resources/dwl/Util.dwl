@@ -24,15 +24,6 @@ fun clean(obj:Object) = (
     )
 )
 
-fun preProcessParameter(parameterString, parameterValue)= do {
-	var replaceVar = ((parameterString substringAfter ("\${")) substringBefore ("}")) replace "vars." with ""
-	---
-	if(!isEmpty(replaceVar))
-		parameterString replace ("@" ++ parameterValue ++ "@") with parameterValue
-	else
-		parameterString
-}
-
 fun wrapBundleEntries(entries) = {
     "resourceType": "Bundle",
     "type": "collection",

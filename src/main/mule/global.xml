@@ -22,7 +22,7 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 			</http:authentication>
 		</http:request-connection>
 	</http:request-config>
-	<http:request-config name="HTTP_EMR_Medication_Request_configuration" doc:name="HTTP Medication Request configuration" doc:id="37e44196-f033-4221-97e2-b985644ff33d" basePath="${emr.admin.basePath}" >
+	<http:request-config name="HTTP_EMR_Medication_Request_configuration" doc:name="HTTP Medication Request configuration" doc:id="37e44196-f033-4221-97e2-b985644ff33d" basePath="${emr.medication.basePath}" >
 		<http:request-connection host="${emr.medication.host}" port="${emr.medication.port}" protocol="${emr.medication.protocol}">
 			<reconnection >
 				<reconnect frequency="${emr.medication.reconnection.frequency}" count="${emr.admin.reconnection.frequency}" />
@@ -31,11 +31,11 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 				<tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
 			</tls:context>
 			<http:authentication >
-				<http:ntlm-authentication domain="${emr.medication.domain}" username="${emr.medication.username}" password="${emr.medication.password}" />
+				<http:ntlm-authentication username="${emr.medication.username}" password="${emr.medication.password}" />
 			</http:authentication>
 		</http:request-connection>
 	</http:request-config>
-	<http:request-config name="HTTP_EMR_Diagnostic_Request_configuration" doc:name="HTTP Diagnostic Request configuration" doc:id="1199f0b6-930c-4164-9a51-88fe8060a211" basePath="${emr.admin.basePath}" >
+	<http:request-config name="HTTP_EMR_Diagnostic_Request_configuration" doc:name="HTTP Diagnostic Request configuration" doc:id="1199f0b6-930c-4164-9a51-88fe8060a211" basePath="${emr.diagnostic.basePath}" >
 		<http:request-connection host="${emr.diagnostic.host}" port="${emr.diagnostic.port}" protocol="${emr.diagnostic.protocol}" connectionIdleTimeout="${emr.diagnostic.responseTimeout}">
 			<reconnection >
 				<reconnect frequency="${emr.diagnostic.reconnection.frequency}" count="${emr.diagnostic.reconnection.attempts}" />
@@ -44,11 +44,11 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 				<tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
 			</tls:context>
 			<http:authentication >
-				<http:ntlm-authentication domain="${emr.diagnostic.domain}" username="${emr.diagnostic.username}" password="${emr.diagnostic.password}" />
+				<http:ntlm-authentication username="${emr.diagnostic.username}" password="${emr.diagnostic.password}" />
 			</http:authentication>
 		</http:request-connection>
 	</http:request-config>
-	<http:request-config name="HTTP_EMR_Clinical_Request_configuration" doc:name="HTTP Clinical Request configuration" doc:id="572af0d1-44f3-4bba-9edc-a08baf1548c0" basePath="${emr.admin.basePath}" >
+	<http:request-config name="HTTP_EMR_Clinical_Request_configuration" doc:name="HTTP Clinical Request configuration" doc:id="572af0d1-44f3-4bba-9edc-a08baf1548c0" basePath="${emr.clinical.basePath}" >
 		<http:request-connection host="${emr.clinical.host}" port="${emr.clinical.port}" protocol="${emr.clinical.protocol}" connectionIdleTimeout="${emr.clinical.responseTimeout}">
 			<reconnection >
 				<reconnect frequency="${emr.clinical.reconnection.frequency}" count="${emr.clinical.reconnection.attempts}" />
@@ -57,11 +57,11 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 				<tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
 			</tls:context>
 			<http:authentication >
-				<http:ntlm-authentication domain="${emr.clinical.domain}" username="${emr.clinical.username}" password="${emr.clinical.password}" />
+				<http:ntlm-authentication username="${emr.clinical.username}" password="${emr.clinical.password}" />
 			</http:authentication>
 		</http:request-connection>
 	</http:request-config>
-	<http:request-config name="HTTP_EMR_Workflow_Request_configuration" doc:name="HTTP Workflow Request configuration" doc:id="70a4e8e6-6508-4a7f-b017-7b418a65c89c" basePath="${emr.admin.basePath}" >
+	<http:request-config name="HTTP_EMR_Workflow_Request_configuration" doc:name="HTTP Workflow Request configuration" doc:id="70a4e8e6-6508-4a7f-b017-7b418a65c89c" basePath="${emr.workflow.basePath}" >
 		<http:request-connection host="${emr.workflow.host}" port="${emr.workflow.port}" protocol="${emr.workflow.protocol}" connectionIdleTimeout="${emr.workflow.responseTimeout}">
 			<reconnection >
 				<reconnect frequency="${emr.workflow.reconnection.frequency}" count="${emr.workflow.reconnection.attempts}" />
@@ -70,7 +70,7 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 				<tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
 			</tls:context>
 			<http:authentication >
-				<http:ntlm-authentication domain="${emr.workflow.domain}" username="${emr.workflow.username}" password="${emr.workflow.password}" />
+				<http:ntlm-authentication username="${emr.workflow.username}" password="${emr.workflow.password}" />
 			</http:authentication>
 		</http:request-connection>
 	</http:request-config>
@@ -102,6 +102,13 @@ http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/sc
 	</http:request-config>
 	<http:request-config name="HTTP_HC_Workflow_Request_configuration" doc:name="HTTP Request configuration" doc:id="0975c9ee-62a1-4067-823c-0c7325a53be8" basePath="${sfdc.workflow.basepath}" >
 		<http:request-connection host="${sfdc.workflow.host}" port="${sfdc.workflow.port}" protocol="${sfdc.workflow.protocol}" connectionIdleTimeout="${sfdc.workflow.responseTimeout}">
+			<http:proxy-config >
+				<http:proxy host="http://proxy.threatpulse.com" port="8080" />
+			</http:proxy-config>
+		</http:request-connection>
+	</http:request-config>
+	<http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="cdc3a046-7c26-4cca-ab9d-0c743a475d6f" basePath="${sfdc.bundle.basepath}" >
+		<http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" connectionIdleTimeout="${sfdc.bundle.responseTimeout}">
 			<http:proxy-config >
 				<http:proxy host="http://proxy.threatpulse.com" port="8080" />
 			</http:proxy-config>

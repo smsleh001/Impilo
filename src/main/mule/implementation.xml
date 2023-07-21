@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-	xmlns:os="http://www.mulesoft.org/schema/mule/os"
-	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
-http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="8eed3043-52aa-4e0f-8743-0988e6058003" >
+		<vm:queues >
+			<vm:queue queueName="resourceRead" queueType="PERSISTENT" />
+		</vm:queues>
+	</vm:config>
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
 	</flow>
@@ -31,8 +37,8 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('emr.resource.' ++ vars.resourceType ++ '.sequence') splitBy (',')]" doc:name="Set Resource Sequence" doc:id="60a2d2c9-9c54-4e4d-80b2-f2e1d021cd0e" variableName="resourceSequence"/>
 		<choice doc:name="Choice" doc:id="9d7a6147-3057-4848-9ea9-182750f6a130" >
 			<when expression="#[!isEmpty(vars.resourceSequence)]">
-				<foreach doc:name="For Each" doc:id="0ea85f43-0dbf-4065-926d-0877acce7e31" collection="vars.resourceSequence">
-					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Util&#10;&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload)]" doc:name="Set query parameters" doc:id="1232ee03-b289-4598-a9ea-b9b61568120a" variableName="queryParameters" />
+				<foreach doc:name="For Each" doc:id="0ea85f43-0dbf-4065-926d-0877acce7e31" collection="#[vars.resourceSequence]">
+					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Parameters&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload, vars.selectList)]" doc:name="Set query parameters" doc:id="1232ee03-b289-4598-a9ea-b9b61568120a" variableName="queryParameters" />
 					<flow-ref doc:name="implementation-sync-resource" doc:id="72deacf9-8a59-4aac-b360-579d3f82d586" name="implementation-sync-resource" />
 				</foreach>
 			</when>
@@ -44,7 +50,7 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	</flow>
 	<flow name="implementation-sync-resource" doc:id="b894d6d5-ade2-49bc-a097-0ac66f70d6c0" >
 		<set-variable value="#[Mule::p('emr.resources.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
-		<flow-ref doc:name="implementation-sync-resource-loop" doc:id="daf011aa-e8cb-4a21-bd8e-d5765c94fd59" name="implementation-sync-resource-loop"/>
+		<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="daf011aa-e8cb-4a21-bd8e-d5765c94fd59" name="implementation-sync-resouce-block-decoupled"/>
 	</flow>
 	<flow name="implementation-sync-resource-process" doc:id="0af2223d-0987-49c4-bde0-161c63ec6134" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submission Array" doc:id="4aad7127-e047-4025-8558-d8bbdbb4adc2" variableName="submitResources"/>
@@ -98,31 +104,58 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 			</when>
 		</choice>
 	</flow>
+	<flow name="implementation-sync-resouce-block-decoupled" doc:id="c340a2a8-f21a-4823-a001-2eca7b6ccae3" >
+		<ee:transform doc:name="Set Publish Message" doc:id="ac2f5a4d-f5f9-4922-874d-f1a1a1683616">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	resourceType: vars.resourceType,
+	pageCount: vars.pageOffset,
+	pageSize: vars.pageSize,
+	dates: {
+		from: vars.'process.timestamp.from' default (Mule::p('process.default.fromDate')),
+		to: vars.'process.timestamp.to'
+	},
+	callLocation: Mule::p('emr.resource.' ++ (vars.resourceType default "Unknown") ++ ".location"),
+	queryParameters: vars.queryParameters
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<vm:publish doc:name="Publish" doc:id="63d9c990-a414-46ef-ba05-d774603ad616" config-ref="VM_Recursive_Config" queueName="resourceRead" timeout="120" />
+	</flow>
+	<flow name="implementation-sync-set-variables" doc:id="d0f6ab33-1977-4899-8bf8-0141bafcf2b7" >
+		<set-variable value="#[payload]" doc:name="Retain Fetch Parameters" doc:id="e18bf616-4bda-4fa8-b1fc-cf4ec0bf6415" variableName="fetchParameters" />
+		<set-variable value="#[payload.pageSize]" doc:name="Set Page Size" doc:id="25d978a2-f6cc-490b-8b71-d388a1da760d" variableName="pageSize"/>
+		<set-variable value="#[payload.pageCount]" doc:name="Set Page Offset" doc:id="d2f2e8bd-9d1e-4089-9dbb-bc99876f74d0" variableName="pageOffset"/>
+		<set-variable value="#[payload.resourceType]" doc:name="Set Resource Type" doc:id="3e8c464b-d1d9-4807-84bb-470b9bb4ed94" variableName="resourceType"/>
+		<set-variable value="#[payload.dates.from]" doc:name="Set From Date" doc:id="f534fd03-0a5f-4b12-a275-8361b2749d2f" variableName="process.timestamp.from"/>
+		<set-variable value="#[payload.dates.to]" doc:name="Set To Date" doc:id="d48b56e7-e823-4b62-8ab4-ca161b7b3dbc" variableName="process.timestamp.to"/>
+		<set-variable value="#[payload.callLocation]" doc:name="Set Call Location" doc:id="4baa1fb0-e2c8-41ff-9640-ba1a5b49b2cf" variableName="callLocation"/>
+		<set-variable value="#[payload.queryParameters]" doc:name="Set Query Parameters" doc:id="39e6ad5e-6345-4f2d-9d02-99b65efa4353" variableName="queryParameters"/>
+	</flow>
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
-		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block"/>
+		<vm:listener queueName="resourceRead" doc:name="Listener" doc:id="ca8ad9f8-9533-47c8-8802-e380548f73bb" config-ref="VM_Recursive_Config" timeout="120"/>
+		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
+		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
 		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/>
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
 				<set-payload value="#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, fix(vars.resourceType, payload.entry) default [])]" doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
-<!-- [STUDIO:"Set Payload as Resources"]				<set-payload value="#[%dw 2.0&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;&#45;&#45;-&#10;fix(vars.resourceType, payload.resource) default []]" doc:name="Set Payload as Resources" doc:id="290f9bb3-56a0-4509-9cf1-3fc089278ffe" /> [STUDIO] -->
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />
 						<flow-ref doc:name="utility-update-resource-post-process" doc:id="76269c5e-9b26-4d76-acca-76a175de4ba3" name="utility-update-resource-post-process" />
 					</when>
 				</choice>
+				<set-variable value="#[(vars.fetchParameters.pageCount as Number) + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" />
+				<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="9281a8ff-6161-4573-8553-a7f06fd2b23d" name="implementation-sync-resouce-block-decoupled"/>
 			</when>
 			<otherwise >
 				<flow-ref doc:name="Mark as Complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-update-resource-finished"/>
 			</otherwise>
 		</choice>
-		<set-variable value="#[vars.pageOffset as Number + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" />
-		<flow-ref doc:name="Next Block" doc:id="5492bef8-53e4-472a-915d-2f6abd2add48" name="implementation-sync-resource-loop" />
-<!-- [STUDIO:"Choice"]		<choice doc:name="Choice" doc:id="37c4fd05-9f88-497f-9876-9526c1075e3b">
-			<otherwise >
-				<flow-ref doc:name="Mark as Complete" doc:id="e18f5a29-edf8-47c3-8978-eeff30c5ea1f" name="utility-update-resource-finished" />
-			</otherwise>
-		</choice> [STUDIO] -->
 	</flow>
 	<flow name="implementation-sync-process-stop" doc:id="45f75aa9-d9ca-43c2-a19e-680cf9fff2c1" >
 		<os:retrieve doc:name="Retrieve Status" doc:id="daa7f2a2-2e1f-4626-bb4e-0d4beefed6c0" key="status" objectStore="Processor_Object_Store">

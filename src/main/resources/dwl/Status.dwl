@@ -36,7 +36,6 @@ var resourceStatus = if(resource.status == 'Running')((resource - "status" -"row
 	(statusses filter ((c) -> c.resourceType == resourceType)) << resourceStatus
 }
 
-
 fun stopProcess(statusses) = statusses map (item) -> ({
     "resourceType": item.resourceType,
     "date_from": "process.timestamp.from",
@@ -45,3 +44,4 @@ fun stopProcess(statusses) = statusses map (item) -> ({
 } ++ if(item.resourceType != "Process")(
 	    "rows": item.rows
     ) else "")
+    

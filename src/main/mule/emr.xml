@@ -9,21 +9,21 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 		<set-variable value="1" doc:name="Set Page Size" doc:id="0bc4319a-d33e-4d03-8ab1-8982c6864829" variableName="pageSize"/>
 	</flow>
 	<flow name="emr-process-resource-block" doc:id="8c8cec3e-f34f-4411-9f2f-30a525dfae7a" >
-		<set-variable value="#[Mule::p('emr.resource.' ++ vars.resourceType ++ '.location' )]" doc:name="Set Call Location" doc:id="cb55acfb-9b81-4f5d-9e69-d72e06b63229" variableName="callLocation"/>
+		<set-variable value="#[%dw 2.0&#10;var lastUpdateParameter = (Mule::p('emr.resource.parameters.lastModifiedDateTime'))&#10;var fromParameter = if(isEmpty(payload.dates.from)) &quot;&quot; else (if(isEmpty(payload.queryParameters)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=gt&quot; ++ payload.dates.from default (Mule::p('process.default.fromDate'))&#10;var toParameter = if(isEmpty(payload.dates.to)) &quot;&quot; else (if(isEmpty(fromParameter) and isEmpty(payload.queryParameters)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=lt&quot; ++ payload.dates.to&#10;---&#10;(payload.queryParameters default &quot;&quot;) ++ fromParameter ++ toParameter]" doc:name="Set Query Parameters" doc:id="51568ba5-35cc-4cf0-8d05-76f056e7be23" variableName="parameters"/>
 		<choice doc:name="Choice" doc:id="77f0f7d5-6628-4f5d-ad30-c1d7c39235e9">
-			<when expression="#[vars.callLocation == 'admin']">
+			<when expression="#[payload.callLocation == 'admin']">
 				<flow-ref doc:name="Admin API" doc:id="c419ecf7-2277-46ef-86b1-8c65cb6f7bbf" name="emr-get-admin-resources" />
 			</when>
-						<when expression="#[vars.callLocation == 'clinical']">
+						<when expression="#[payload.callLocation == 'clinical']">
 				<flow-ref doc:name="Clinical API" doc:id="fd63b7a5-7239-4ea6-b31c-de51ed5ab5bd" name="emr-get-clinical-resources" />
 			</when>
-			<when expression="#[vars.callLocation == 'diagnostic']">
+			<when expression="#[payload.callLocation == 'diagnostic']">
 				<flow-ref doc:name="Diagnostic API" doc:id="b7dc48fb-9cac-4958-a047-2b75f3ddf34f" name="emr-get-diagnostic-resources" />
 			</when>
-			<when expression="#[vars.callLocation == 'medication']">
+			<when expression="#[payload.callLocation == 'medication']">
 				<flow-ref doc:name="Medication API" doc:id="496929f6-609b-40ad-9afb-5d965946f737" name="emr-get-medication-resources" />
 			</when>
-			<when expression="#[vars.callLocation == 'workflow']">
+			<when expression="#[payload.callLocation == 'workflow']">
 				<flow-ref doc:name="Workflow API" doc:id="70b7250d-cf8b-41ce-82fc-cadee7770a43" name="emr-get-workflow-resources" />
 			</when>
 			<otherwise>
@@ -32,61 +32,57 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 		</choice>
 	</flow>
 	<flow name="emr-get-admin-resources" doc:id="10c4c164-13c4-4921-a7c8-a53b1be29fa9">
-		<http:request method="GET" doc:name="EMR Admin Resource" doc:id="190d6c53-7f4b-4266-9938-fdb71ece6779" path="#['/' ++ vars.resourceType ++ vars.queryParameters]" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="60000">
+		<http:request method="GET" doc:name="EMR Admin Resource" doc:id="190d6c53-7f4b-4266-9938-fdb71ece6779" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="60000">
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
-	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : (vars.pageOffset as Number) * (vars.pageSize as Number),
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'process.timestamp.from' default (Mule::p('process.default.fromDate')),
+	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
+	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
 	"_summary" : "no"
 }]]]></http:query-params>
 		</http:request>
 	</flow>
 	<flow name="emr-get-diagnostic-resources" doc:id="c5e5c2f0-8e52-4b79-aa7f-06e90f46ff3d" >
-		<http:request method="GET" doc:name="EMR Diagnostic Resources" doc:id="ae266ecb-a566-4143-a93f-b6388c743ab5" config-ref="HTTP_EMR_Diagnostic_Request_configuration" path="#['/' ++ vars.resourceType ++ vars.queryParameters]" responseTimeout="60000">
+		<http:request method="GET" doc:name="EMR Diagnostic Resources" doc:id="ae266ecb-a566-4143-a93f-b6388c743ab5" config-ref="HTTP_EMR_Diagnostic_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
-	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : vars.pageOffset,
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'resource.date.from' default (Mule::p('process.default.fromDate')),
+	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
+	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
 	"_summary" : "no"
 }]]]></http:query-params>	
 		</http:request>
 	</flow>
 	<flow name="emr-get-medication-resources" doc:id="0d2fe58e-2de1-4a78-ba52-cc1cacae5705" >
-		<http:request method="GET" doc:name="EMR Medication Resource" doc:id="671a8039-32b1-4f46-a548-b1ffebba6217" config-ref="HTTP_EMR_Medication_Request_configuration" path="#['/' ++ vars.resourceType ++ vars.queryParameters]" responseTimeout="60000">
+		<http:request method="GET" doc:name="EMR Medication Resource" doc:id="671a8039-32b1-4f46-a548-b1ffebba6217" config-ref="HTTP_EMR_Medication_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
-	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : vars.pageOffset,
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'resource.date.from' default (Mule::p('process.default.fromDate')),
+	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
+	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
 	"_summary" : "no"
-}]]]></http:query-params>		
+}]]]></http:query-params>	
 		</http:request>
 	</flow>
 	<flow name="emr-get-clinical-resources" doc:id="0ab9f3d4-10cd-448c-ae32-5c71fd182f70" >
-		<http:request method="GET" doc:name="EMR Clinical Resource" doc:id="2d5506d2-acba-4061-b8f1-ab2dda4a3469" config-ref="HTTP_EMR_Clinical_Request_configuration" path="#['/' ++ vars.resourceType ++ vars.queryParameters]" responseTimeout="60000">
+		<http:request method="GET" doc:name="EMR Clinical Resource" doc:id="2d5506d2-acba-4061-b8f1-ab2dda4a3469" config-ref="HTTP_EMR_Clinical_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
-	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : vars.pageOffset,
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'resource.date.from' default (Mule::p('process.default.fromDate')),
+	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
+	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
 	"_summary" : "no"
-}]]]></http:query-params>		
+}]]]></http:query-params>	
 		</http:request>
 	</flow>
 	<flow name="emr-get-workflow-resources" doc:id="ad16b958-81c7-475e-b2de-f91013e1b861" >
-		<http:request method="GET" doc:name="EMR Workflow Resource" doc:id="91b9d3aa-f55e-4da7-b7e9-1b7b8c3b5164" config-ref="HTTP_EMR_Workflow_Request_configuration" path="#['/' ++ vars.resourceType ++ vars.queryParameters]" responseTimeout="60000">
+		<http:request method="GET" doc:name="EMR Workflow Resource" doc:id="91b9d3aa-f55e-4da7-b7e9-1b7b8c3b5164" config-ref="HTTP_EMR_Workflow_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
-	(Mule::p('emr.resource.parameters.pageSize')) : vars.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : vars.pageOffset,
-	(Mule::p('emr.resource.parameters.lastModifiedDateTime')) : vars.'resource.date.from' default (Mule::p('process.default.fromDate'))
+	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
+	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
+	"_summary" : "no"
 }]]]></http:query-params>
 		</http:request>
 	</flow>
