@@ -10,7 +10,7 @@
                 <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
             </http:error-response>
         </http:listener>
-        <apikit:router config-ref="fhir-to-fhir-sync-processor-config"/>
+        <apikit:router config-ref="fhir-to-fhir-sync-processor-config" />
         <error-handler>
             <on-error-propagate type="APIKIT:BAD_REQUEST">
                 <ee:transform>
@@ -102,7 +102,7 @@ output application/json
                 <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
             </http:error-response>
         </http:listener>
-        <apikit:console config-ref="fhir-to-fhir-sync-processor-config"/>
+        <apikit:console config-ref="fhir-to-fhir-sync-processor-config" />
         <error-handler>
             <on-error-propagate type="APIKIT:NOT_FOUND">
                 <ee:transform>
@@ -136,13 +136,9 @@ output application/json
     </flow>
     <flow name="post:\$sync\(resourceType):application\json:fhir-to-fhir-sync-processor-config">
         <logger level="INFO" doc:name="Logger - Start" doc:id="e2f92806-630d-453a-8739-d9fc8d22ae11" message="#['[POST] /sync/' ++ attributes.uriParams.'resourceType' ++ ' : START']" category="START/STOP" />
-        <flow-ref doc:name="implementation-setup-sync-resource" doc:id="2b0b6a9e-12da-49ba-ba76-052bfb4b3e27" name="implementation-setup-sync-resource" />
+        <set-payload value="#[%dw 2.0&#xA;output application/json&#xA;---&#xA;payload ++ {&quot;include&quot;: [attributes.uriParams.resourceType]}]" doc:name="Add Include to Payload" doc:id="f660c5c9-5f98-4466-9778-7a4b187f0ee4" />
+        <flow-ref doc:name="implementation-sync-process" doc:id="2b0b6a9e-12da-49ba-ba76-052bfb4b3e27" name="implementation-sync-process" />
         <logger level="INFO" doc:name="Logger - End" doc:id="309c0d5e-a1d6-4bb1-93e2-38efe1c86fa7" message="#['[POST] /sync/' ++ vars.'resourceType' ++ ' : START']" category="START/STOP" />
-    </flow>
-    <flow name="get:\$sync\(resourceType)\status:fhir-to-fhir-sync-processor-config">
-        <logger level="INFO" doc:name="Logger - Start" doc:id="798d08ba-20c0-4d20-af38-3daf273b8914" message="#[&quot;[POST] /sync/&quot; ++ attributes.uriParams.'resourceType' ++ &quot;/status : START&quot;]" category="START/STOP" />
-        <flow-ref doc:name="implementation-sync-resource-status" doc:id="df1a87c8-69c8-4f4a-a591-4f9e78d49ff4" name="implementation-sync-resource-status" />
-        <logger level="INFO" doc:name="Logger - End" doc:id="ae39e3e0-2ae1-48bf-b6cb-54414eaaa21b" message="#['[POST] /sync/' ++ vars.'resourceType' ++ '/status : END']" category="START/STOP" />
     </flow>
     <flow name="get:\$sync\status:fhir-to-fhir-sync-processor-config">
         <logger level="INFO" doc:name="Logger - Start" doc:id="235f5725-6fc2-4734-aa3f-3d6a0e1db54f" message="[POST] /sync/status : START" category="START/STOP" />
@@ -153,5 +149,10 @@ output application/json
         <logger level="INFO" doc:name="Logger - Start" doc:id="9a652d87-f034-4587-9492-c9522e80aac6" message="[POST] /sync/stop : START" category="START/STOP" />
         <flow-ref doc:name="implementation-sync-process-stop" doc:id="7921cb28-3bf6-4631-8878-275318184d0f" name="implementation-sync-process-stop" />
         <logger level="INFO" doc:name="Logger - End" doc:id="e007dd3f-aac9-4dca-af2a-277c6d64783a" message="[POST] /sync/stop : END" category="START/STOP" />
+    </flow>
+    <flow name="get:\$sync\history:fhir-to-fhir-sync-processor-config">
+		<logger level="INFO" doc:name="Logger - Start" doc:id="6d1c2af9-9a64-4231-9509-e5f7f82f45cf" message="[GET] /sync/history : START" category="START/STOP" />
+		<flow-ref doc:name="implementation-sync-process-stop" doc:id="8436e025-7a15-44c9-ab12-413339485e5e" name="implementation-sync-process-stop" />
+		<logger level="INFO" doc:name="Logger - End" doc:id="29acf2f9-11f7-43cd-809c-63160e68adf5" message="[GET] /sync/history : END" category="START/STOP" />
     </flow>
 </mule>

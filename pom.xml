@@ -44,13 +44,6 @@
 			<classifier>mule-plugin</classifier>
 		</dependency>
 		<dependency>
-			<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
-			<artifactId>fhir-to-fhir-sync-processor</artifactId>
-			<version>1.0.5</version>
-			<classifier>raml</classifier>
-			<type>zip</type>
-		</dependency>
-		<dependency>
 			<groupId>org.mule.connectors</groupId>
 			<artifactId>mule-sockets-connector</artifactId>
 			<version>1.2.3</version>
@@ -85,6 +78,13 @@
 			<artifactId>mule-vm-connector</artifactId>
 			<version>2.0.0</version>
 			<classifier>mule-plugin</classifier>
+		</dependency>
+		<dependency>
+			<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
+			<artifactId>fhir-to-fhir-sync-processor</artifactId>
+			<version>1.0.7</version>
+			<classifier>raml</classifier>
+			<type>zip</type>
 		</dependency>
 	</dependencies>
 

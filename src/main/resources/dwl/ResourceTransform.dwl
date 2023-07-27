@@ -11,7 +11,7 @@ fun transform(op : "Encounter", resource) = resource
 
 fun fix(op : "Organization", resources) = resources
 
-fun fix(op : "Location", resources) = resources map (r) -> (r - "resource") ++ ({"resourceType": "Location"} ++ r.resource)
+fun fix(op : "Location", resources) = resources //resources map (r) -> (r - "resource") ++ ({"resourceType": "Location"} ++ (r.resource - "Locat"))
 
 fun fix(op : "Practitioner", resources) = resources
 

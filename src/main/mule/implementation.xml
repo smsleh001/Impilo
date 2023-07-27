@@ -9,29 +9,32 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
 	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="8eed3043-52aa-4e0f-8743-0988e6058003" >
 		<vm:queues >
-			<vm:queue queueName="resourceRead" queueType="PERSISTENT" />
+			<vm:queue queueName="resourceRead"/>
+			<vm:queue queueName="resourceComplete" />
 		</vm:queues>
 	</vm:config>
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
 	</flow>
 	<flow name="implementation-sync-process" doc:id="6f66cc1d-2920-4bca-ac70-88a78376fc97" >
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('process.sequence') splitBy (',')]" doc:name="Set Processing Sequence" doc:id="f287efbd-3dca-430e-8332-f9af6f556e9f" variableName="processSequence" />
+		<set-variable value="#[payload.date_from]" doc:name="Set From Date" doc:id="ea4d33da-b821-4b13-a367-a3ab6846af41" variableName="process.timestamp.from"/>
+		<set-variable value="#[payload.date_to]" doc:name="Set To Date" doc:id="ecdaf0f7-7530-42ab-a544-8761e20c4563" variableName="process.timestamp.to"/>
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var seq = Mule::p('process.sequence') splitBy (',')&#10;---&#10;if(payload.include? and !isEmpty(payload.include))&#10;	payload.include&#10;else if(payload.exclude? and !isEmpty(payload.exclude))&#10;	seq filter (f) -&gt; (!payload.exclude contains f)&#10;else&#10;	seq]" doc:name="Set Processing Sequence" doc:id="f287efbd-3dca-430e-8332-f9af6f556e9f" variableName="processSequence" />
 		<flow-ref doc:name="utility-set-process-start" doc:id="30f32ea4-727c-4060-9c71-aee4f7dd0316" name="utility-set-process-start"/>
 		<foreach doc:name="For Each Item in Sequence" doc:id="13fea52d-fc0e-457a-9cd1-844f9887e134" collection="#[vars.processSequence]">
 			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="052f5783-1108-4914-ba37-c666af7a7259" variableName="resourceType"/>
-			<flow-ref doc:name="Get Process Status" doc:id="ab5129fd-cd8a-4eea-a1e1-ee746388f9a9" name="utility-get-process-status" target="processStatus"/>
-			<choice doc:name="Choice" doc:id="3fb37123-fada-46ef-a393-c0a2d91180ed" >
-				<when expression="#[vars.processStatus.status == 'Running']">
-					<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
-				</when>
-			</choice>
+			<flow-ref doc:name="utility-set-resource-start" doc:id="037a3918-4712-45e2-80c6-947e427776d1" name="utility-set-resource-start" />
+			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
+			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="59eb25b7-5b0c-4bba-9a5e-cca2c9fea25e" config-ref="VM_Recursive_Config" timeoutUnit="DAYS"/>
 		</foreach>
+		<flow-ref doc:name="utility-set-process-complete" doc:id="371fba6d-de60-4b22-9666-ae359d36d9be" name="utility-set-process-complete"/>
+		<flow-ref doc:name="utility-get-status" doc:id="589c10d7-22f9-449f-aedd-a5cd4ba59017" name="utility-get-status"/>
 	</flow>
 	<flow name="implementation-setup-sync-resource" doc:id="f477ddc1-b925-4061-ac5d-79b8b45df6d3" >
 		<set-variable value="#[attributes.uriParams.'resourceType']" doc:name="Set Resource Type" doc:id="bda3128a-be74-4483-8cda-fd82a1fb2130" variableName="resourceType"/>
 		<flow-ref doc:name="utility-set-resource-start" doc:id="18b4f6f2-dcab-45c0-9c84-d609d74945d4" name="utility-set-resource-start"/>
 		<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="36d39326-77c8-4a4e-8d2f-db9c7e0202fe" name="implementation-sync-resource-OfType"/>
+		<flow-ref doc:name="utility-set-resource-complete" doc:id="78c0af95-0949-4f6f-9a20-655500176d86" name="utility-set-resource-complete" />
 	</flow>
 	<flow name="implementation-sync-resource-OfType" doc:id="cdf2bdc1-a4ff-478e-8a38-faf1e69b0a88" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('emr.resource.' ++ vars.resourceType ++ '.sequence') splitBy (',')]" doc:name="Set Resource Sequence" doc:id="60a2d2c9-9c54-4e4d-80b2-f2e1d021cd0e" variableName="resourceSequence"/>
@@ -50,6 +53,7 @@ http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/cu
 	</flow>
 	<flow name="implementation-sync-resource" doc:id="b894d6d5-ade2-49bc-a097-0ac66f70d6c0" >
 		<set-variable value="#[Mule::p('emr.resources.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
+		<flow-ref doc:name="utility-set-resource-start" doc:id="32f9e20e-ab71-4cff-bd1e-8bb550bc11fd" name="utility-set-resource-start"/>
 		<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="daf011aa-e8cb-4a21-bd8e-d5765c94fd59" name="implementation-sync-resouce-block-decoupled"/>
 	</flow>
 	<flow name="implementation-sync-resource-process" doc:id="0af2223d-0987-49c4-bde0-161c63ec6134" >
@@ -112,8 +116,8 @@ output application/json
 ---
 {
 	resourceType: vars.resourceType,
-	pageCount: vars.pageOffset,
-	pageSize: vars.pageSize,
+	pageCount: vars.pageOffset default 0,
+	pageSize: vars.pageSize default 75,
 	dates: {
 		from: vars.'process.timestamp.from' default (Mule::p('process.default.fromDate')),
 		to: vars.'process.timestamp.to'
@@ -146,49 +150,35 @@ output application/json
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />
-						<flow-ref doc:name="utility-update-resource-post-process" doc:id="76269c5e-9b26-4d76-acca-76a175de4ba3" name="utility-update-resource-post-process" />
+						<set-variable value="#[sizeOf(payload)]" doc:name="Set Current Processed" doc:id="ea2ef1e0-63ee-4e06-9329-e7edba17bfde" variableName="currentProcessed" />
+						<set-variable value="#[vars.resourceCount - vars.currentProcessed]" doc:name="Set Current Skipped" doc:id="c8842987-75fb-4a25-af46-b49cea0eb2a5" variableName="currentSkipped" />
+						<flow-ref doc:name="utility-update-resource-rows" doc:id="76269c5e-9b26-4d76-acca-76a175de4ba3" name="utility-update-resource-rows" />
 					</when>
+					<otherwise >
+						<set-variable value="#[0]" doc:name="Set Current Processed" doc:id="8647a445-6776-425b-b22a-404f314a8997" variableName="currentProcessed" />
+						<set-variable value="#[vars.resourceCount]" doc:name="Set Current Skipped" doc:id="9cb8bea5-d185-4123-8464-9363c56c3f70" variableName="currentSkipped" />
+						<flow-ref doc:name="utility-update-resource-rows" doc:id="801a4b42-aeb2-410f-8c14-2630d7b60856" name="utility-update-resource-rows" />
+					</otherwise>
 				</choice>
 				<set-variable value="#[(vars.fetchParameters.pageCount as Number) + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" />
 				<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="9281a8ff-6161-4573-8553-a7f06fd2b23d" name="implementation-sync-resouce-block-decoupled"/>
 			</when>
 			<otherwise >
-				<flow-ref doc:name="Mark as Complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-update-resource-finished"/>
+				<flow-ref doc:name="utility-set-resource-complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-set-resource-complete"/>
+				<vm:publish queueName="resourceComplete" doc:name="Publish Resource Complete" doc:id="fa562722-0c38-4daf-8772-2915671a06a7" config-ref="VM_Recursive_Config"/>
 			</otherwise>
 		</choice>
 	</flow>
 	<flow name="implementation-sync-process-stop" doc:id="45f75aa9-d9ca-43c2-a19e-680cf9fff2c1" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="daa7f2a2-2e1f-4626-bb4e-0d4beefed6c0" key="status" objectStore="Processor_Object_Store">
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import stopProcess from dwl::Status&#10;output application/json&#10;---&#10;stopProcess(payload)]" doc:name="Set Payload" doc:id="88696353-ef54-4fb4-864d-385b34978908" />
-		<os:store doc:name="Store Status" doc:id="d7fe552d-53e6-4ffd-b5fd-fe9dbaea87f4" key="status" />
+		<flow-ref doc:name="utility-set-process-start" doc:id="f2b80de5-d352-43b8-8cab-fd1927e14017" name="utility-set-process-stop"/>
 	</flow>
 	<flow name="implementation-sync-process-status" doc:id="ad657dc6-3cfc-4b46-8b04-86471e7dabe5" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="90b67bb2-778f-4021-b98e-ac92dfd90a16" key="status" objectStore="Processor_Object_Store">
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import getStatus from dwl::Status&#10;output application/json&#10;var processStatus = payload filter ((s) -&gt; s.resourceType == 'Process')&#10;---&#10;if(isEmpty(processStatus))(&#10;	payload &lt;&lt; getStatus(payload,'Process')&#10;) else payload]" doc:name="Set Payload" doc:id="3a23aa14-aa4e-485d-9b9f-b4e5d0801dbb" />
+		<flow-ref doc:name="utility-get-status" doc:id="76b174f1-0f4f-4993-aa33-2727bfe3f121" name="utility-get-status"/>
+	</flow>
+	<flow name="implementation-sync-process-history" doc:id="4c6e7da7-5717-4929-8e73-646383e368a8" >
+		<flow-ref doc:name="utility-get-status-history" doc:id="2f3e0147-02e9-457c-896c-0623a8de65a2" name="utility-get-status-history" />
 	</flow>
 	<flow name="implementation-sync-resource-stop" doc:id="c640c739-8e41-4536-b52e-74cb64fa4b0c" >
-		<set-variable value="#[attributes.uriParams.resourceType]" doc:name="Set Resource Type" doc:id="fbba4326-8fd1-412c-a135-03b13defba10" variableName="resourceType" />
-		<os:retrieve doc:name="Retrieve Status" doc:id="c6ab1182-3a1d-4495-bf82-975b0a997a3c" key="status" objectStore="Processor_Object_Store">
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import updateStatus from dwl::Status&#10;output application/json&#10;---&#10;updateStatus(payload,vars.resourceType,'Stopped')]" doc:name="Set Payload" doc:id="b34b8593-cc24-4a27-b284-5f14e7edbe2c" />
-		<os:store doc:name="Store Status" doc:id="a57a7a26-1029-47ef-a2a5-521c6146fd35" key="status"/>
-	</flow>
-	<flow name="implementation-sync-resource-status" doc:id="13c34034-b60b-48bf-8a13-eee222f6efec" >
-		<set-variable value="#[attributes.uriParams.resourceType]" doc:name="Set Resource Type" doc:id="196634bb-fb11-4be2-8239-d18df04b1902" variableName="resourceType" />
-		<flow-ref doc:name="utility-get-resource-status" doc:id="002cd9ec-ccc6-46a6-86d0-d39fefa48e09" name="utility-get-resource-status"/>
+		<flow-ref doc:name="utility-set-resource-stop" doc:id="31a2eb32-3980-4d29-b420-d50b5f2b1a4b" name="utility-set-resource-stop" />
 	</flow>
 </mule>

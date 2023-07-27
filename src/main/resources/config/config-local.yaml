@@ -29,8 +29,8 @@ skipWrite: "false"
 
 mq:
   global:
-    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/e3c4fb1a-13cd-45ed-b323-1a178b2f254d"
-    clientId: "16999ca3c3414db48717fd77db328285"
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/84b9b108-8407-4cd7-bd24-4ccc47cc5899"
+    clientId: "50e03483fd274415b5a4aaa04d81a60f"
   queues:
     bundle: "devpro-impiloQueue"
   publishError:
