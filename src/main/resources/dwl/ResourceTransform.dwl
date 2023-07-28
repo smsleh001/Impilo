@@ -11,7 +11,12 @@ fun transform(op : "Encounter", resource) = resource
 
 fun fix(op : "Organization", resources) = resources
 
-fun fix(op : "Location", resources) = resources //resources map (r) -> (r - "resource") ++ ({"resourceType": "Location"} ++ (r.resource - "Locat"))
+fun fix(op : "Location", resources) = resources map (r) -> do {
+	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
+	var identifiers = (r.resource.identifier filter (f) -> f.system != "http://lifehealthcare.impilo.hospital-unit-id") default []
+	---
+	((r - "resource")) ++ ("resource": {} ++ (((managingOrganization(hospitalUnitIdentifier))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier"))))
+}
 
 fun fix(op : "Practitioner", resources) = resources
 
@@ -44,3 +49,22 @@ fun createIdentifier(use,system, resourceId) = {
 	"system": system,
 	"value": resourceId
 } 
+
+fun managingOrganization(identifier) = {"managingOrganization": {
+	"type": identifier.system,
+	"reference": identifier.value 
+}}
+
+fun removeSpecialCharacters(pString) = pString replace /[^a-z0-9A-Z]/ with ""
+
+fun batchJobItems(resourceType, total, blockSize, dateFrom, dateTo, location, queryParameters) = 0 to (total / blockSize) map (v) -> {
+		resourceType: resourceType,
+		pageCount: v,
+		pageSize: blockSize,
+		dates: {
+			from: dateFrom,
+			to: dateTo
+		},
+		callLocation: location,
+		queryParameters: queryParameters
+}

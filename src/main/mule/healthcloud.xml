@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api"
-	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api/current/mule-life-healthcare-fhir-admin-api.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
 <!-- [STUDIO:"Subscriber"]		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
 		</anypoint-mq:subscriber> [STUDIO] -->
@@ -20,7 +21,20 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			<set-variable value="#[payload]" doc:name="Save Payload" doc:id="fc940497-eb0e-4c2d-af3c-d7a72d4bdba2" variableName="retainPayload"/>
 			<choice doc:name="Choice" doc:id="8d36b79b-7a87-47f5-8b30-9c9d051ea78e">
 				<when expression="!Mule::p('skipWrite')">
-					<anypoint-mq:publish doc:name="Publish" doc:id="f2b127e4-2f9c-473a-a93a-834e0da0c699" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" />
+					<ee:transform doc:name="Transform Message" doc:id="98fcc2d1-3165-4886-ab5c-702ea6d2f601">
+						<ee:message>
+							<ee:set-payload><![CDATA[%dw 2.0
+output text/plain
+---
+write(payload, "application/json")]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+					<anypoint-mq:publish doc:name="Publish" doc:id="f2b127e4-2f9c-473a-a93a-834e0da0c699" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" >
+						<anypoint-mq:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+read(payload, "application/json")]]]></anypoint-mq:body>
+					</anypoint-mq:publish>
 				</when>
 			</choice>
 			<!-- [STUDIO:"Until Successful (Retry 3)"]			<until-successful maxRetries="${process.retries.write}" doc:name="Until Successful (Retry 3)" doc:id="7151f18b-8ead-4cc7-871a-b18e63df679e" millisBetweenRetries="100">

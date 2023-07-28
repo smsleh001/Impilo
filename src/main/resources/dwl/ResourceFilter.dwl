@@ -33,3 +33,55 @@ fun hasRequired(resourceType, resource) = do {
 fun requiredList(resourceType) = Mule::p('emr.resource.' ++ resourceType ++ ".globalIdentifier") splitBy (",")
 fun removeResourcesWithInvalidIdentifiers(resourceType,resources) = ((resources map (r) -> removeInvalidIdentifiers(r.resource)) default []) filter ((c) -> hasRequired(resourceType,c))
 
+
+fun buildQueryParameters(resourceType, parameters) = do {
+    var resource = (parameters.select filter (r) -> r.resource == resourceType)[0]
+    ---
+    (resource.parameters map (v) -> v.parameter ++ "=" ++ v.value) joinBy "&"
+}
+
+fun filterList(uniqueFields, resourceSelect) =  uniqueFields map (v) -> {"name": v, "filters": (resourceSelect.filters filter (k) -> k.element == v) map (f) -> { "operator": f.operator, "value": f.value }}
+
+fun filterPayload(resourceType, payload, parameters) = do {
+    var resource = (parameters.select filter (r) -> r.resource == resourceType)[0]
+    var uniqueFields = resource.filters.element distinctBy $
+    var fList = filterList(uniqueFields, resource)
+    ---
+    payload filter (res) -> evaluateFilters(res, fList)
+
+}
+
+fun evaluateFilters(resourceEntry, resourceFilter) = !((resourceFilter map (v) -> evaluateElement(resourceEntry, v.name, v.filters)) contains false)
+
+
+fun evaluateElement(resourceEntry, elementName, elementFilters) = do {
+    var elementValue = resourceEntry.resource[elementName]
+    ---
+    !((elementFilters map (e) -> compare(elementValue,e)) contains false)
+}
+ 
+fun compare(value, filter) = operatorExpression(value, filter.operator, filter.value)
+
+fun operatorExpression(value1, operator, value2) = 
+    if(operator == 'eq')
+        (value1 == value2)
+    else if(operator == 'ne')
+        (value1 != value2)
+    else if(operator == 'gt')
+        (value1 > value2)
+    else if(operator == 'lt')
+        (value1 < value2)
+    else  if(operator == 'ge')
+        (value1 >= value2)
+    else if(operator == 'le')
+        (value1 <= value2)
+    else if(operator == 'in')
+        (value1 == value2)
+    else if(operator == 'ni')
+        (value1 == value2)
+    else if(operator == 'empty')
+        (isEmpty(value1))
+    else if(operator == 'notEmpty')
+        (!isEmpty(value1))
+    else
+        false

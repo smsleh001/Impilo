@@ -47,7 +47,7 @@ process:
     - "Location"
     - "Practitioner"
     - "Patient"
-    - "RelatedPerson"
+    - "Coverage"
     - "Encounter"
     
   transform:
@@ -122,7 +122,7 @@ emr:
     Practitioner:  
       location: "admin"
       blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.practitioner-identifier"
+      globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
       selectIdentifier: "id"
     Patient:  
       location: "admin"

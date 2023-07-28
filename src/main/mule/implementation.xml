@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-	xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd">
 	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="8eed3043-52aa-4e0f-8743-0988e6058003" >
 		<vm:queues >
 			<vm:queue queueName="resourceRead"/>
 			<vm:queue queueName="resourceComplete" />
+			<vm:queue queueName="sequenceComplete" />
+			<vm:queue queueName="batchJob" queueType="PERSISTENT" />
 		</vm:queues>
 	</vm:config>
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
@@ -43,6 +46,7 @@ http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/cu
 				<foreach doc:name="For Each" doc:id="0ea85f43-0dbf-4065-926d-0877acce7e31" collection="#[vars.resourceSequence]">
 					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Parameters&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload, vars.selectList)]" doc:name="Set query parameters" doc:id="1232ee03-b289-4598-a9ea-b9b61568120a" variableName="queryParameters" />
 					<flow-ref doc:name="implementation-sync-resource" doc:id="72deacf9-8a59-4aac-b360-579d3f82d586" name="implementation-sync-resource" />
+					<vm:consume queueName="sequenceComplete" doc:name="Consume Sequence Complete" doc:id="7bec6d87-393a-46fc-829d-c8caa7a2f0e9" config-ref="VM_Recursive_Config" timeout="1" timeoutUnit="HOURS"/>
 				</foreach>
 			</when>
 			<otherwise >
@@ -108,6 +112,16 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 			</when>
 		</choice>
 	</flow>
+	<flow name="implementation-resource" doc:id="f309eee4-a9c5-41b7-ad40-1e475b55ace5" >
+		<vm:listener doc:name="Listener" doc:id="05ffa124-3eeb-4a96-bcc7-81795439cf59" config-ref="VM_Recursive_Config" queueName="batchJob" timeout="10" timeoutUnit="DAYS"/>
+		<batch:job jobName="implementationBatch_Job" doc:id="a9bd7645-3289-4a28-973d-e15c49a92143" maxFailedRecords="-1" maxConcurrency="5">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="ae1d4619-eff9-46d2-baee-86474adb9107" >
+					<flow-ref doc:name="implementation-sync-resource-loop" doc:id="4f92fec9-5fde-4352-9d67-eaae7045339f" name="implementation-sync-resource-loop"/>
+				</batch:step>
+			</batch:process-records>
+		</batch:job>
+	</flow>
 	<flow name="implementation-sync-resouce-block-decoupled" doc:id="c340a2a8-f21a-4823-a001-2eca7b6ccae3" >
 		<ee:transform doc:name="Set Publish Message" doc:id="ac2f5a4d-f5f9-4922-874d-f1a1a1683616">
 			<ee:message>
@@ -139,8 +153,11 @@ output application/json
 		<set-variable value="#[payload.callLocation]" doc:name="Set Call Location" doc:id="4baa1fb0-e2c8-41ff-9640-ba1a5b49b2cf" variableName="callLocation"/>
 		<set-variable value="#[payload.queryParameters]" doc:name="Set Query Parameters" doc:id="39e6ad5e-6345-4f2d-9d02-99b65efa4353" variableName="queryParameters"/>
 	</flow>
+	<flow name="implementation-sync-resource-loop-vm" doc:id="1d561b96-8783-4ff8-9213-0e14bff3add8" >
+		<vm:listener queueName="resourceRead" doc:name="Listener" doc:id="2230735d-4c54-4345-9b4b-6d029a63f640" config-ref="VM_Recursive_Config" timeout="120" />
+		<flow-ref doc:name="implementation-sync-resource-loop" doc:id="ba786d05-d8b0-4eda-a326-9d9962a3d16f" name="implementation-sync-resource-loop"/>
+	</flow>
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
-		<vm:listener queueName="resourceRead" doc:name="Listener" doc:id="ca8ad9f8-9533-47c8-8802-e380548f73bb" config-ref="VM_Recursive_Config" timeout="120"/>
 		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
 		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
 		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/>
@@ -165,7 +182,12 @@ output application/json
 			</when>
 			<otherwise >
 				<flow-ref doc:name="utility-set-resource-complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-set-resource-complete"/>
-				<vm:publish queueName="resourceComplete" doc:name="Publish Resource Complete" doc:id="fa562722-0c38-4daf-8772-2915671a06a7" config-ref="VM_Recursive_Config"/>
+				<choice doc:name="Choice" doc:id="8d57fdf6-bbbe-4ace-a74d-1ffc300a1f3a" >
+					<when expression="#[!isEmpty(vars.fetchParameters.queryParameters)]">
+						<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="dc1965d6-7bb5-4922-8ffb-6baf99988946" config-ref="VM_Recursive_Config"/>
+					</when>
+				</choice>
+				<vm:publish queueName="resourceComplete" doc:name="Publish Resource Complete" doc:id="fa562722-0c38-4daf-8772-2915671a06a7" config-ref="VM_Recursive_Config" />
 			</otherwise>
 		</choice>
 	</flow>

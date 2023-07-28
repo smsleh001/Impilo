@@ -1,0 +1,35 @@
+{
+    "date_from": "2020-01-31T00:00:00",
+    "date_to": "2023-01-31T00:00:00",
+    "include": ["Patient","Encounter"],
+    "select": [
+        {
+            "resource": "Patient",
+            "parameters": [
+                {
+                    "parameter": "encounter",
+                    "value": "12345,12346,12347"
+                }
+            ],
+            "filters": [
+                {
+                    "element": "deceasedBoolean",
+                    "operator": "empty"
+                },
+                {
+                    "element": "deceasedDateTime",
+                    "operator": "empty"
+                }
+            ]
+        },
+        {
+            "resource": "Encounter",
+            "selections": [
+                {
+                    "parameter": "encounter",
+                    "value": "12345,12346,12347"
+                }
+            ]
+        }
+    ]
+}
