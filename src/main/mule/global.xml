@@ -8,7 +8,7 @@
             <tls:context>
                 <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
             </tls:context>
-            <http:authentication>
+			<http:authentication>
                 <http:ntlm-authentication username="${emr.admin.username}" password="${emr.admin.password}" />
             </http:authentication>
         </http:request-connection>
@@ -21,6 +21,11 @@
             <tls:context>
                 <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
             </tls:context>
+            <!-- 
+            <http:proxy-config >
+				<http:proxy host="${proxy.host}" port="${proxy.port}"/>
+			</http:proxy-config>      
+			 -->      
             <http:authentication>
                 <http:ntlm-authentication username="${emr.medication.username}" password="${emr.medication.password}" />
             </http:authentication>
@@ -34,6 +39,11 @@
             <tls:context>
                 <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
             </tls:context>
+            <!-- 
+            <http:proxy-config >
+				<http:proxy host="${proxy.host}" port="${proxy.port}"/>
+			</http:proxy-config>         
+			 -->   
             <http:authentication>
                 <http:ntlm-authentication username="${emr.diagnostic.username}" password="${emr.diagnostic.password}" />
             </http:authentication>
@@ -47,6 +57,9 @@
             <tls:context>
                 <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
             </tls:context>
+<!--             <http:proxy-config > -->
+<!-- 				<http:proxy host="${proxy.host}" port="${proxy.port}"/> -->
+<!-- 			</http:proxy-config>             -->
             <http:authentication>
                 <http:ntlm-authentication username="${emr.clinical.username}" password="${emr.clinical.password}" />
             </http:authentication>
@@ -97,23 +110,27 @@
             </http:proxy-config>
         </http:request-connection>
     </http:request-config>
-    <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="cdc3a046-7c26-4cca-ab9d-0c743a475d6f" basePath="${sfdc.bundle.basepath}">
-        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" connectionIdleTimeout="${sfdc.bundle.responseTimeout}">
-            <http:proxy-config>
-                <http:proxy host="http://proxy.threatpulse.com" port="8080" />
-            </http:proxy-config>
+    <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="cdc3a046-7c26-4cca-ab9d-0c743a475d6f" basePath="${sfdc.bundle.basepath}" responseTimeout="${sfdc.bundle.responseTimeout}">
+        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" connectionIdleTimeout="${sfdc.bundle.responseTimeout}" maxConnections="10" tlsContext="SF_TLS_Context">
+			<reconnection />
         </http:request-connection>
     </http:request-config>
     <global-property doc:name="Global Property" doc:id="aff2da3f-9f36-4327-80a2-c5a45571a35e" name="mule.env" value="local" />
-    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.8:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
+    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.10:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
     <http:listener-config name="fhir-to-fhir-sync-processor-httpListenerConfig" doc:name="HTTP Listener config" doc:id="a57ec4d9-a474-4606-bd4d-04f7c860c318">
         <http:listener-connection host="${http.host}" port="${http.private.port}" />
     </http:listener-config>
     <anypoint-mq:config name="Anypoint_MQ_Config" doc:name="Anypoint MQ Config" doc:id="b1aee445-ad53-43a3-99a4-13eff7c01c31">
-        <anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}" />
+        <anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}" >
+			<reconnection />
+			<anypoint-mq:proxy host="${proxy.host}" port="${proxy.port}" />
+		</anypoint-mq:connection>
     </anypoint-mq:config>
     <secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="9b662713-5ad3-418e-bac9-1f4aeffc903b" file="config/config-secured-${mule.env}.yaml" key="${mule.key}">
         <secure-properties:encrypt algorithm="Blowfish" />
     </secure-properties:config>
     <global-property doc:name="Global Property" doc:id="416bc495-5805-4396-898f-51a7d0a621a8" name="mule.key" value="secureLHC" />
+	<tls:context name="SF_TLS_Context" doc:name="TLS Context" doc:id="e4c6b02f-cdfa-4b51-bc1a-588c886624ce" >
+		<tls:trust-store path="${sfdc.keystore.path}" password="${secure::sfdc.keystore.password}" type="jks" insecure="true" />
+	</tls:context>
 </mule>

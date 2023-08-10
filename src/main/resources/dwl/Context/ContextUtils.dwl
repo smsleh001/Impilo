@@ -66,7 +66,7 @@ fun addLinkIdentifier(payload) = payload - "identifier" ++ ("identifier": payloa
  */
 
 
-fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ replaceManagingOrganization(identifiersList,replacePartOf(identifiersList,payload.partOf)) ++ (payload - "partOf" - "managingOrganization" - "identifier")
+fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ (payload - "identifier")
 //fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "id": id } ++ { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ replaceManagingOrganization(identifiersList,replacePartOf(identifiersList,payload.partOf)) ++ (payload - "partOf" - "managingOrganization" - "identifier" - "id")
 
 fun changeResourceContext(payload) = changeResourceContext(payload, [], [], "")
@@ -80,7 +80,7 @@ else
 
 fun doIdentifiers(removeList, payload) = do {
 	var sourceSystemName = Mule::p('emr.sourceSystem')
-    var remList = removeList ++ ['urn:custom:sourcesystem:fhirid','urn:custom:global:id' ]
+    var remList = removeList //++ ['urn:custom:sourcesystem:fhirid','urn:custom:global:id' ]
     ---
     flatten(([ globalIdentifier(payload),
         {
@@ -101,6 +101,15 @@ fun replacePartOf(identifiersList, partOfBody) = do {
         }
     }
 }
+
+fun partOf(resource, system, value) = if(isWard(resource)) {
+	"partOf": {
+		"type": system,
+		"reference": value
+	} 
+} else if(resource.partOf?) {
+    "partOf" : resource.partOf
+} else {}
 
 fun replaceManagingOrganization(identifiersList, payload) = do {
 	if(payload.managingOrganization != null)(
@@ -124,3 +133,5 @@ fun buildManaginOrganization(identifiersList, payload) = do {
 	    },
     }
 }
+
+fun isWard(resource) = resource.physicalType.coding[0].display == "Ward"

@@ -19,7 +19,18 @@ http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/ba
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
 	</flow>
+	<flow name="implementation-input-selections" doc:id="2645e85e-1167-467e-9cd2-848200f658f9" >
+		<set-variable value="#[%dw 2.0&#10;output application/json &#10;fun getSelectOnList(payload) = (payload.select map (o) -&gt; {&#10;    resourceType: o.resource,&#10;    parameters: o.parameters filter (fi) -&gt; !isEmpty(fi.basedOn)&#10;}) filter (f) -&gt; !isEmpty(f.parameters)&#10;---&#10;getSelectOnList(vars.inputParameters)]" doc:name="Selectable Parameters" doc:id="67937e67-fa75-4c58-a869-f711181076f9" variableName="selectableParameters"/>
+		<foreach doc:name="For Each Selectable Parameter" doc:id="fc0edcc4-167e-4c1d-9f30-61d1a72a7b8c" collection="#[vars.selectableParameters]">
+			<set-variable value="#[payload.resource]" doc:name="Set Selectable Resource" doc:id="b4a6b943-8f04-406e-9c4e-c25ea1781dd4" variableName="selectableResource" />
+			<foreach doc:name="For Each Parameters" doc:id="e9efa830-4553-4b1c-85f4-c71bdbd3ff48" collection="#[payload.parameters]">
+				<flow-ref doc:name="Selection flow" doc:id="47306fed-258e-4990-ab76-1fae98243a27" name="#[payload.basedOn]" target="values" />
+				<set-variable value='#[%dw 2.0&#10;output application/json &#10;fun otherResources(selections, resource) = selections filter (fi) -&gt; fi.resource != resource&#10;fun basedOnResources(parameters, resource, basedOnObj, values) = do {&#10;    var resourceSelect = parameters.select[?($.resource == resource)][0]&#10;    var notBased = resourceSelect.parameters filter (fi) -&gt; fi.basedOn == fi.basedOnObj.basedOn&#10;    var based = {&#10;        basedOn: basedOnObj.basedOn,&#10;        parameter: basedOnObj.parameter,&#10;        value: values  &#10;    }&#10;    ---&#10;    (resourceSelect - "parameters") ++ {"parameters": notBased &lt;&lt; based}&#10;}&#10;fun addValues(parameters, resource, basedOnObj, values) = (parameters - "select") ++ {"select": otherResources(parameters.select,resource) &lt;&lt; basedOnResources(parameters, resource, basedOnObj, values)}&#10;---&#10;addValues(vars.inputParameters,"Patient",{"basedOn": "healthcloud-get-based-on-patient-list", "parameter": "identifier"}, values)]' doc:name="Add selected input parameters" doc:id="2cd1b99f-7d98-4b08-a56b-1985d2c4aa7c" variableName="inputParameters" />
+			</foreach>
+		</foreach>
+	</flow>
 	<flow name="implementation-sync-process" doc:id="6f66cc1d-2920-4bca-ac70-88a78376fc97" >
+		<set-variable value="#[payload]" doc:name="Set Input Body" doc:id="40f29e8b-1afb-4b6c-a5a1-c87403bad71f" variableName="inputParameters"/>
 		<set-variable value="#[payload.date_from]" doc:name="Set From Date" doc:id="ea4d33da-b821-4b13-a367-a3ab6846af41" variableName="process.timestamp.from"/>
 		<set-variable value="#[payload.date_to]" doc:name="Set To Date" doc:id="ecdaf0f7-7530-42ab-a544-8761e20c4563" variableName="process.timestamp.to"/>
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var seq = Mule::p('process.sequence') splitBy (',')&#10;---&#10;if(payload.include? and !isEmpty(payload.include))&#10;	payload.include&#10;else if(payload.exclude? and !isEmpty(payload.exclude))&#10;	seq filter (f) -&gt; (!payload.exclude contains f)&#10;else&#10;	seq]" doc:name="Set Processing Sequence" doc:id="f287efbd-3dca-430e-8332-f9af6f556e9f" variableName="processSequence" />
@@ -137,7 +148,8 @@ output application/json
 		to: vars.'process.timestamp.to'
 	},
 	callLocation: Mule::p('emr.resource.' ++ (vars.resourceType default "Unknown") ++ ".location"),
-	queryParameters: vars.queryParameters
+	queryParameters: vars.queryParameters,
+	inputParameters: vars.inputParameters
 }]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
@@ -145,6 +157,7 @@ output application/json
 	</flow>
 	<flow name="implementation-sync-set-variables" doc:id="d0f6ab33-1977-4899-8bf8-0141bafcf2b7" >
 		<set-variable value="#[payload]" doc:name="Retain Fetch Parameters" doc:id="e18bf616-4bda-4fa8-b1fc-cf4ec0bf6415" variableName="fetchParameters" />
+		<set-variable value="#[payload.inputParameters]" doc:name="Set Input Parameters" doc:id="04e1aea8-1f93-4795-acaa-b0940657a99c" variableName="inputParameters"/>
 		<set-variable value="#[payload.pageSize]" doc:name="Set Page Size" doc:id="25d978a2-f6cc-490b-8b71-d388a1da760d" variableName="pageSize"/>
 		<set-variable value="#[payload.pageCount]" doc:name="Set Page Offset" doc:id="d2f2e8bd-9d1e-4089-9dbb-bc99876f74d0" variableName="pageOffset"/>
 		<set-variable value="#[payload.resourceType]" doc:name="Set Resource Type" doc:id="3e8c464b-d1d9-4807-84bb-470b9bb4ed94" variableName="resourceType"/>
@@ -163,7 +176,7 @@ output application/json
 		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/>
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
-				<set-payload value="#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, fix(vars.resourceType, payload.entry) default [])]" doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+				<set-payload value="#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry), vars.inputParameters) default [])]" doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />

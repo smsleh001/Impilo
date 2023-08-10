@@ -1,0 +1,6 @@
+mq:
+  global:
+    clientSecret: "![JihcY6DZ3bhfQ4yCfjLYBfyjKwoE6p+nE0uWHsB6n6V6FPbI25Pcdw==]"
+sfdc:
+  keystore:
+    password: "![XohG9h1O7XnvWo7FR4WD1Q==]"

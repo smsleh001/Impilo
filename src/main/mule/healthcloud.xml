@@ -7,11 +7,49 @@ http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api http://www.mu
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
-	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
-<!-- [STUDIO:"Subscriber"]		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
-		</anypoint-mq:subscriber> [STUDIO] -->
-		<http:request method="POST" doc:name="Bundle Request" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" config-ref="HTTP_HC_Bundle_Request_configuration" path="/bundle/"/>
+	<flow name="healthcloud-get-based-on-patient-list" doc:id="98e19583-7404-468f-b7ee-b6c126db9dd4" >
+		<http:request method="GET" doc:name="Patient List from Admin API" doc:id="1702e0a4-389a-45ca-ab7b-7a2b155bc524" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search">
+				<http:query-params><![CDATA[#[output application/java
+---
+{
+	"object_recordtype" : "Account:Patient"
+}]]]></http:query-params>
+			</http:request>
+		<ee:transform doc:name="Get Id Number List" doc:id="4c5d61a0-73e2-444b-8399-d7d3a051635b" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+fun getIdNumbers(payload) = (payload.entry.resource filter (f) -> f.code.text == "Account") map (v) -> 
+do {
+var idValue = ((v.identifiers filter (fi) -> fi.sourceSystem == "urn:custom:global:id") default [])[0].idValue
+var identityArray = idValue splitBy (":")
+---
+    {
+        name: v.name,
+        id: v.id,
+        idValue: idValue,
+        identityNumber: identityArray[-1]
+    }
+}
+---
+getIdNumbers(payload).identityNumber]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
 	</flow>
+<!-- [STUDIO:"healthcloud-consume-process"]	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
+		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
+		</anypoint-mq:subscriber>
+		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="00d33fe7-bc8f-4232-8219-e3a28becccd9" millisBetweenRetries="10000">
+			<http:request method="POST" doc:name="Bundle Request" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" config-ref="HTTP_HC_Bundle_Request_configuration" path="/bundle">
+			<http:headers><![CDATA[#[output application/java
+&#45;&#45;-
+{
+	"Accept" : "application/fhir+json",
+	"Content-Type" : "application/fhir+json"
+}]]]></http:headers>
+		</http:request>
+		</until-successful>
+	</flow> [STUDIO] -->
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
 		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="75">
@@ -37,9 +75,6 @@ read(payload, "application/json")]]]></anypoint-mq:body>
 					</anypoint-mq:publish>
 				</when>
 			</choice>
-			<!-- [STUDIO:"Until Successful (Retry 3)"]			<until-successful maxRetries="${process.retries.write}" doc:name="Until Successful (Retry 3)" doc:id="7151f18b-8ead-4cc7-871a-b18e63df679e" millisBetweenRetries="100">
-				<flow-ref doc:name="healthcloud-process-resource-block" doc:id="46c66bd2-f711-4e5b-b497-5de3a82be9f8" name="healthcloud-process-resource-block" />
-			</until-successful> [STUDIO] -->
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a3d4c237-022d-4c86-ba49-757e1ad95973" />
 			<remove-variable doc:name="Remove Saved Paylaod" doc:id="e0da6af2-828c-4741-8f43-8b6d1b748a9e" variableName="retainPayload"/>
 			<flow-ref doc:name="healthcloud-write-contained" doc:id="5865ab75-1ec2-465a-be1e-51cb0deb24b8" name="healthcloud-write-contained" />

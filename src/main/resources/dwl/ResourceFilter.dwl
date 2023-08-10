@@ -1,3 +1,14 @@
+        
+fun filterResources(op : "Organization", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Location", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Practitioner", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Patient", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "RelatedPerson", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Encounter", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Observation", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Procedure", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Condition", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+
 fun getIdentifierSystem(identifier) = if(!isEmpty(identifier.system)) 
     identifier.system 
 else if(!isEmpty(identifier.'type'.coding[0].system))
