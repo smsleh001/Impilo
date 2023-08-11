@@ -1,0 +1,34 @@
+%dw 2.0
+
+type auto_2645e85e_1167_467e_9cd2_848200f658f9_Output_Variables_processStatus = {
+  contained?: Array<{    meta?: {      extension?: Array<anonymousType_2> {"description": "Additional Content defined by implementations - from Element: extension (recursive)\n"}, 
+      id?: String, 
+      _?: Any
+    }, 
+    implicitRules?: String, 
+    language?: String, 
+    id?: String, 
+    _?: Any
+  } {"description": "Base Resource"}> {"description": "Contained, inline Resources"}, 
+  extension?: Array<anonymousType_2> {"description": "Additional Content defined by implementations"}, 
+  issue: anonymousType_2, 
+  meta?: anonymousType_2, 
+  modifierExtension?: Array<anonymousType_2> {"description": "Extensions that cannot be ignored"}, 
+  implicitRules?: String, 
+  language?: String, 
+  id?: String, 
+  text?: {
+    div: String, 
+    status: String, 
+    _?: Any
+  } {"description": "Text summary of the resource, for human interpretation"}, 
+  _?: Any
+} {"description": "Information about the success/failure of an action. Elements defined in Ancestors id, meta, implicitRules, language, text, contained, extension, modifierExtension"}
+type anonymousType_2 = {
+  extension?: Array<anonymousType_2> {"description": "Additional Content defined by implementations - from Element: extension (recursive)\n"}, 
+  id?: String, 
+  _?: Any
+}
+
+
+
