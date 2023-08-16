@@ -271,9 +271,9 @@ sfdc:
       blockSize: "75" 
             
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1-hn4080"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-administration-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -283,9 +283,9 @@ sfdc:
     clientid: "fakeclient"
 
   clinical:
-    host: "uat-s-api-sfdc-core-clinical-v1-hn4080"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-clinical-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -295,9 +295,9 @@ sfdc:
     clientid: "fakeclient"
   
   diagnostic:
-    host: "uat-s-api-sfdc-core-diagnostics-v1-hn4080"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-diagnostics-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -307,9 +307,9 @@ sfdc:
     clientid: "fakeclient"
   
   medication:
-    host: "uat-s-api-sfdc-core-medication-v1-hn4080"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-medication-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -319,9 +319,9 @@ sfdc:
     clientid: "fakeclient"
 
   workflow:
-    host: "uat-s-api-sfdc-core-workflow-v1-hn4080"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-workflow-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -331,9 +331,9 @@ sfdc:
     clientid: "fakeclient"
     
   bundle:
-    host: "uat-s-api-sfdc-core-bundle-v1-66kjgj"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-bundle-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:

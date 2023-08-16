@@ -80,50 +80,43 @@
     </http:request-config>
     <configuration-properties doc:name="Configuration properties" doc:id="01bb12cc-f16d-4865-98fa-37c9c9d906e2" file="config\config-${mule.env}.yaml" />
     <http:request-config name="HTTP_HC_Admin_Request_configuration" doc:name="HTTP Request configuration" doc:id="64390887-e715-4427-8b58-9b9c00e2c825" basePath="${sfdc.administration.basepath}">
-        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" tlsContext="SF_TLS_Context"/>
+        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" usePersistentConnections="false">
+			<reconnection >
+				<reconnect-forever />
+			</reconnection>
+		</http:request-connection>
     </http:request-config>
     <http:request-config name="HTTP_HC_Clinical_Request_configuration" doc:name="HTTP Request configuration" doc:id="36071f86-372e-463e-819b-e1e31f86771a" basePath="${sfdc.clinical.basepath}">
-        <http:request-connection host="${sfdc.clinical.host}" port="${sfdc.clinical.port}" protocol="${sfdc.clinical.protocol}" connectionIdleTimeout="${sfdc.clinical.responseTimeout}" tlsContext="SF_TLS_Context">
-            <http:proxy-config>
-                <http:proxy host="http://proxy.threatpulse.com" port="8080" />
-            </http:proxy-config>
+        <http:request-connection host="${sfdc.clinical.host}" port="${sfdc.clinical.port}" protocol="${sfdc.clinical.protocol}" connectionIdleTimeout="${sfdc.clinical.responseTimeout}">
         </http:request-connection>
     </http:request-config>
     <http:request-config name="HTTP_HC_Medication_Request_configuration" doc:name="HTTP Request configuration" doc:id="fd01d6aa-feb9-4365-aae9-8c429f4ff0a6" basePath="${sfdc.medication.basepath}">
-        <http:request-connection host="${sfdc.medication.host}" port="${sfdc.medication.port}" protocol="${sfdc.medication.protocol}" connectionIdleTimeout="${sfdc.medication.responseTimeout}" tlsContext="SF_TLS_Context">
-            <http:proxy-config>
-                <http:proxy host="http://proxy.threatpulse.com" port="8080" />
-            </http:proxy-config>
+        <http:request-connection host="${sfdc.medication.host}" port="${sfdc.medication.port}" protocol="${sfdc.medication.protocol}" connectionIdleTimeout="${sfdc.medication.responseTimeout}">
         </http:request-connection>
     </http:request-config>
     <http:request-config name="HTTP_HC_Diagnostic_Request_configuration" doc:name="HTTP Request configuration" doc:id="ed2c8fb7-1010-48a4-a6e1-a38a85c3e7ba" basePath="${sfdc.diagnostic.basepath}">
-        <http:request-connection host="${sfdc.diagnostic.host}" port="${sfdc.diagnostic.port}" protocol="${sfdc.diagnostic.protocol}" connectionIdleTimeout="${sfdc.diagnostic.responseTimeout}" tlsContext="SF_TLS_Context">
-            <http:proxy-config>
-                <http:proxy host="http://proxy.threatpulse.com" port="8080" />
-            </http:proxy-config>
+        <http:request-connection host="${sfdc.diagnostic.host}" port="${sfdc.diagnostic.port}" protocol="${sfdc.diagnostic.protocol}" connectionIdleTimeout="${sfdc.diagnostic.responseTimeout}">
         </http:request-connection>
     </http:request-config>
     <http:request-config name="HTTP_HC_Workflow_Request_configuration" doc:name="HTTP Request configuration" doc:id="0975c9ee-62a1-4067-823c-0c7325a53be8" basePath="${sfdc.workflow.basepath}">
-        <http:request-connection host="${sfdc.workflow.host}" port="${sfdc.workflow.port}" protocol="${sfdc.workflow.protocol}" connectionIdleTimeout="${sfdc.workflow.responseTimeout}" tlsContext="SF_TLS_Context">
-            <http:proxy-config>
-                <http:proxy host="http://proxy.threatpulse.com" port="8080" />
-            </http:proxy-config>
+        <http:request-connection host="${sfdc.workflow.host}" port="${sfdc.workflow.port}" protocol="${sfdc.workflow.protocol}" connectionIdleTimeout="${sfdc.workflow.responseTimeout}">
         </http:request-connection>
     </http:request-config>
-    <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="cdc3a046-7c26-4cca-ab9d-0c743a475d6f" basePath="${sfdc.bundle.basepath}" responseTimeout="${sfdc.bundle.responseTimeout}">
-        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" connectionIdleTimeout="${sfdc.bundle.responseTimeout}" maxConnections="10" tlsContext="SF_TLS_Context">
-            <reconnection />
+    <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" basePath="${sfdc.bundle.basepath}" responseTimeout="${sfdc.bundle.responseTimeout}">
+        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" usePersistentConnections="false">
+			<reconnection >
+				<reconnect-forever />
+			</reconnection>
         </http:request-connection>
     </http:request-config>
     <global-property doc:name="Global Property" doc:id="aff2da3f-9f36-4327-80a2-c5a45571a35e" name="mule.env" value="local" />
-    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.13:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
+    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.15:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
     <http:listener-config name="fhir-to-fhir-sync-processor-httpListenerConfig" doc:name="HTTP Listener config" doc:id="a57ec4d9-a474-4606-bd4d-04f7c860c318">
         <http:listener-connection host="${http.host}" port="${http.private.port}" />
     </http:listener-config>
     <anypoint-mq:config name="Anypoint_MQ_Config" doc:name="Anypoint MQ Config" doc:id="b1aee445-ad53-43a3-99a4-13eff7c01c31">
         <anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}">
             <reconnection />
-            <anypoint-mq:proxy host="${proxy.host}" port="${proxy.port}" />
         </anypoint-mq:connection>
     </anypoint-mq:config>
     <secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="9b662713-5ad3-418e-bac9-1f4aeffc903b" file="config/config-secured-${mule.env}.yaml" key="${mule.key}">

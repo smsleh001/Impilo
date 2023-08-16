@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:batch="http://www.mulesoft.org/schema/mule/batch"
+	xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
-http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd">
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
 	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="8eed3043-52aa-4e0f-8743-0988e6058003" >
 		<vm:queues >
 			<vm:queue queueName="resourceRead"/>
@@ -218,5 +219,18 @@ output application/json
 	</flow>
 	<flow name="implementation-sync-resource-stop" doc:id="c640c739-8e41-4536-b52e-74cb64fa4b0c" >
 		<flow-ref doc:name="utility-set-resource-stop" doc:id="31a2eb32-3980-4d29-b420-d50b5f2b1a4b" name="utility-set-resource-stop" />
+	</flow>
+	<flow name="implementation-move-messages" doc:id="3cd7fe32-0d36-42f7-87ca-1d5f074e99a7" >
+		<set-variable value="#[payload]" doc:name="Retain Payload" doc:id="afe0b2ba-999d-4f35-a33c-4984605cd004" variableName="inputQueues" />
+		<set-variable value="#[%dw 2.0 &#10;output application/json&#10;fun prepareList(list:Array, maxSize: Number) = if(sizeOf(list) &gt;= maxSize )&#10;list&#10;else&#10;prepareList(list ++ [(sizeOf(list) + 1) as Number],maxSize)&#10;---&#10;prepareList([],payload.count)]" doc:name="Create loop List" doc:id="ff92aa22-2987-4f3e-8e58-7bb8c4df2757" variableName="loopList"/>
+		<foreach doc:name="For Each Iteration" doc:id="13715cad-7e06-445e-91a9-7fa5461b4dcd" collection="#[vars.loopList]">
+			<anypoint-mq:consume doc:name="Consume" doc:id="89d2fcd9-6fb2-4f29-9b9e-07f50c467456" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.from]" target="message" acknowledgementTimeout="60000">
+				<reconnect-forever />
+			</anypoint-mq:consume>
+			<anypoint-mq:publish doc:name="Publish" doc:id="7121dc32-20a2-405e-9ba5-cb3c7ef76e80" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.to]">
+			<reconnect-forever />
+				<anypoint-mq:body><![CDATA[#[vars.message]]]></anypoint-mq:body>
+		</anypoint-mq:publish>
+		</foreach>
 	</flow>
 </mule>
