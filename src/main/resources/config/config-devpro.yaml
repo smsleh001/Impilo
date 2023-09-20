@@ -271,7 +271,7 @@ sfdc:
       blockSize: "75" 
             
   administration:
-    host: "devpro-s-api-sfdc-core-administration-v1-hn4080"
+    host: "devpro-s-api-sfdc-core-administration-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -280,10 +280,10 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   clinical:
-    host: "devpro-s-api-sfdc-core-clinical-v1-hn4080"
+    host: "devpro-s-api-sfdc-core-clinical-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -292,10 +292,10 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   diagnostic:
-    host: "devpro-s-api-sfdc-core-diagnostics-v1-hn4080"
+    host: "devpro-s-api-sfdc-core-diagnostics-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -304,10 +304,10 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   medication:
-    host: "devpro-s-api-sfdc-core-medication-v1-hn4080"
+    host: "devpro-s-api-sfdc-core-medication-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -316,7 +316,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   workflow:
     host: "devpro-s-api-sfdc-core-workflow-v1-hn4080"
@@ -328,10 +328,10 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     
   bundle:
-    host: "dev-s-api-sfdc-core-bundle-v1-hn4080"
+    host: "dev-s-api-sfdc-core-bundle-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -339,5 +339,5 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
       

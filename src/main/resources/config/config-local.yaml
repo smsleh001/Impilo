@@ -280,7 +280,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   clinical:
     host: "uat-s-api-sfdc-core-clinical-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -292,7 +292,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   diagnostic:
     host: "uat-s-api-sfdc-core-diagnostics-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -304,7 +304,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   medication:
     host: "uat-s-api-sfdc-core-medication-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -316,7 +316,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   workflow:
     host: "uat-s-api-sfdc-core-workflow-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -328,7 +328,7 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     
   bundle:
     host: "uat-s-api-sfdc-core-bundle-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -339,5 +339,5 @@ sfdc:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
       

@@ -1,0 +1,24 @@
+mq:
+  global:
+    clientSecret: "![WDGcOX1qli/jef7+xJYIsS1+Tvxt7XbpcVuWV6MzBinjqsMDwK5SKw==]"
+sfdc:
+  keystore:
+    password: "![XohG9h1O7XnvWo7FR4WD1Q==]"
+                       
+  administration:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+
+  clinical:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+  
+  diagnostic:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+  
+  medication:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+
+  workflow:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+    
+  bundle:
+    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"

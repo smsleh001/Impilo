@@ -42,8 +42,11 @@ flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifier
 		</ee:transform>
 	</flow>
 	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
-		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
+		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeoutUnit="MINUTES">
+			<reconnect-forever />
+
 		</anypoint-mq:subscriber>
+		<set-variable value="#[attributes.ackToken]" doc:name="Set Variable" doc:id="557a16d3-5a01-400d-98a8-d647e46379ae" variableName="token"/>
 		<ee:transform doc:name="Transform Message" doc:id="89035c4a-f43d-43a2-b9e9-fec996e58c02" >
 			<ee:message >
 				<ee:set-payload ><![CDATA[%dw 2.0
@@ -52,8 +55,9 @@ output application/json
 payload]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="00d33fe7-bc8f-4232-8219-e3a28becccd9" millisBetweenRetries="10000">
-			<try doc:name="Try" doc:id="dec5f8e4-f9d3-463d-a58f-559fd6351c85" >
+		<try doc:name="Try" doc:id="7b465fda-f23f-4f13-bd75-016a9de8f5d8" >
+			<until-successful maxRetries="3" doc:name="Until Successful" doc:id="00d33fe7-bc8f-4232-8219-e3a28becccd9" millisBetweenRetries="10000">
+			<try doc:name="Try" doc:id="dec5f8e4-f9d3-463d-a58f-559fd6351c85">
 				<http:request method="POST" doc:name="Bundle Request" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" config-ref="HTTP_HC_Bundle_Request_configuration" path="/bundle" responseTimeout="120000">
 			<ee:repeatable-file-store-stream bufferUnit="MB" />
 				<reconnect-forever />
@@ -64,15 +68,23 @@ payload]]></ee:set-payload>
 	"Content-Type" : "application/fhir+json"
 }]]]></http:headers>
 		</http:request>
-				<error-handler >
-					<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8082ad7e-6ce6-460f-a243-d001ab60a124" >
-						<logger level="ERROR" doc:name="Logger" doc:id="265e0060-c467-4cde-9205-4446c024b7bc" message="#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	error: error.description,&#10;	detail: error.detailedDescription,&#10;	more: error.muleMessage.typedValue&#10;}]"/>
+				<anypoint-mq:ack doc:name="Ack" doc:id="821e30bd-4077-4a7c-9bf5-ef2a4ccca1db" config-ref="Anypoint_MQ_Config" ackToken="#[vars.token]" />
+				<error-handler>
+					<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8082ad7e-6ce6-460f-a243-d001ab60a124">
+						<logger level="ERROR" doc:name="Logger" doc:id="265e0060-c467-4cde-9205-4446c024b7bc" message="#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	error: error.description,&#10;	detail: error.detailedDescription,&#10;	more: error.muleMessage.typedValue&#10;}]" />
 					</on-error-propagate>
 				</error-handler>
 			</try>
 		
 </until-successful>
-	</flow>
+			<error-handler >
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1b4c76f4-15d3-4fca-8483-9308b2d337b3" >
+					<anypoint-mq:nack doc:name="Nack" doc:id="ebcf83dc-7b42-4e73-88ed-1c1371465a36" config-ref="Anypoint_MQ_Config" ackToken="#[vars.token]" />
+				</on-error-continue>
+			</error-handler>
+		</try>
+	
+</flow>
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
 		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="75">
