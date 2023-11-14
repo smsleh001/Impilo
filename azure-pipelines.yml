@@ -1,0 +1,13 @@
+name: $(Date:yyyyMMdd).$(Rev:r)
+resources:
+  repositories:
+  - repository: devops-scripts
+    type: git
+    name: Mulesoft/devops-scripts
+    ref: master
+
+trigger:
+- dev
+
+stages:
+- template: mulesoft-jobs.yml@devops-scripts
