@@ -50,8 +50,10 @@ process:
     write: "1"
   sequence: 
     - "Organization"
+    - "InsurancePlan"
     - "Location"
     - "Practitioner"
+    - "PractitionerRole"
     - "Patient"
     - "Coverage"
     - "Encounter"
@@ -59,15 +61,21 @@ process:
   transform:
     Organization:  
       function: "transform"
+    InsurancePlan:  
+      function: "transform"
     Location:
       function: "transform"
     Practitioner:  
+      function: "transform"
+    PractitionerRole:  
       function: "transform"
     Patient:  
       function: "transform"
     RelatedPerson:  
       function: "transform"
     Encounter:  
+      function: "transform"
+    Coverage:  
       function: "transform"
 
   contains:
@@ -114,7 +122,17 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-code"
+      globalIdentifier: "http://lifehealthcare.impilo.hospital-code,http://lifehealthcare.impilo.fund-id"
+      selectIdentifier: "id"
+      sequence: 
+        - "type=prov"
+        - "type=pay"
+      parameters:
+        - "access-only=no"  
+    InsurancePlan:
+      location: "financial"
+      blockSize: "75"
+      globalIdentifier: "http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -166,7 +184,15 @@ emr:
       selectIdentifier: "id"  
       sequence: 
         - "encounter=@selectList@"
-        
+    Coverage:
+      location: "financial"
+      blockSize: "75" 
+      globalIdentifier: "id"    
+      selectIdentifier: "id"  
+      sequence: 
+        - "encounter=@selectList@"
+    ResourceIdentifiers:
+              
   admin:  
     protocol: "HTTPS"
     host: "10.10.31.6"
