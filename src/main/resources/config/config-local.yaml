@@ -127,7 +127,7 @@ emr:
         - "type=Bed"
     Practitioner:  
       location: "admin"
-      blockSize: "75"
+      blockSize: "5"
       globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
       selectIdentifier: "id"
     Patient:  
@@ -169,7 +169,7 @@ emr:
         
   admin:  
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "10.10.31.6"
     port: "443"
     basePath: "/impiloFHIR"
     responseTimeout: "60000"
@@ -183,7 +183,7 @@ emr:
   
   clinical:
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "10.10.31.6"
     port: "443"
     basePath: "/impiloFHIR"
     responseTimeout: "60000"
@@ -197,7 +197,7 @@ emr:
   
   diagnostic:
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "10.10.31.6"
     port: "443"
     basePath: "/impiloFHIR"
     responseTimeout: "60000"
@@ -211,7 +211,7 @@ emr:
       
   medication:
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "10.10.31.6"
     port: "443"
     basePath: "/impiloFHIR"
     responseTimeout: "60000"
@@ -225,7 +225,7 @@ emr:
         
   workflow:
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "10.10.31.6"
     port: "443"
     basePath: "/impiloFHIR"
     responseTimeout: "60000"

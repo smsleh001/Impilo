@@ -1,8 +1,17 @@
 {
     "date_from": "2020-01-31T00:00:00",
     "date_to": "2023-01-31T00:00:00",
-    "include": ["Patient","Encounter"],
+    "include": ["Practitioner","Patient","Encounter"],
     "select": [
+        {
+            "resource": "Practitioner",
+            "parameters": [
+                {
+                    "parameter": "is-active",
+                    "value": "yes"
+                }
+            ]
+        },
         {
             "resource": "Patient",
             "parameters": [
