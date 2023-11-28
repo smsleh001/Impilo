@@ -71,7 +71,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 		</choice>
 	</flow>
 	<flow name="implementation-sync-resource" doc:id="b894d6d5-ade2-49bc-a097-0ac66f70d6c0" >
-		<set-variable value="#[Mule::p('emr.resources.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
+		<set-variable value="#[Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
 		<flow-ref doc:name="utility-set-resource-start" doc:id="32f9e20e-ab71-4cff-bd1e-8bb550bc11fd" name="utility-set-resource-start"/>
 		<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="daf011aa-e8cb-4a21-bd8e-d5765c94fd59" name="implementation-sync-resouce-block-decoupled"/>
 	</flow>
@@ -168,7 +168,7 @@ output application/json
 		<set-variable value="#[payload.dates.from]" doc:name="Set From Date" doc:id="f534fd03-0a5f-4b12-a275-8361b2749d2f" variableName="process.timestamp.from"/>
 		<set-variable value="#[payload.dates.to]" doc:name="Set To Date" doc:id="d48b56e7-e823-4b62-8ab4-ca161b7b3dbc" variableName="process.timestamp.to"/>
 		<set-variable value="#[payload.callLocation]" doc:name="Set Call Location" doc:id="4baa1fb0-e2c8-41ff-9640-ba1a5b49b2cf" variableName="callLocation"/>
-		<set-variable value="#[payload.queryParameters]" doc:name="Set Query Parameters" doc:id="39e6ad5e-6345-4f2d-9d02-99b65efa4353" variableName="queryParameters"/>
+		<set-variable value="#[import buildQueryParameters from dwl::ResourceFilter&#10;---&#10;payload.queryParameters // ++ buildQueryParameters(payload.resourceType, payload.inputParameters)]" doc:name="Set Query Parameters" doc:id="39e6ad5e-6345-4f2d-9d02-99b65efa4353" variableName="queryParameters"/>
 	</flow>
 	<flow name="implementation-sync-resource-loop-vm" doc:id="1d561b96-8783-4ff8-9213-0e14bff3add8" >
 		<vm:listener queueName="resourceRead" doc:name="Listener" doc:id="2230735d-4c54-4345-9b4b-6d029a63f640" config-ref="VM_Recursive_Config" timeout="120" />
