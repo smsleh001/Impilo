@@ -52,6 +52,7 @@ process:
     - "Organization"
     - "Location"
     - "Practitioner"
+    - "PractitionerRole"
     - "Patient"
     - "Coverage"
     - "Encounter"
@@ -62,6 +63,8 @@ process:
     Location:
       function: "transform"
     Practitioner:  
+      function: "transform"
+    PractitionerRole:  
       function: "transform"
     Patient:  
       function: "transform"
@@ -76,24 +79,27 @@ process:
       - "Condition"
       - "Procedure"
                     
-  additional:
-    Organization:  
-      function: ""
-      resourceType: ""
-    Location:
-      function: ""
-      resourceType: ""
-    Practitioner:  
-      function: ""
-      resourceType: ""
-    Patient:  
-      function: ""
-      resourceType: ""
-    RelatedPerson:  
-      function: ""
-      resourceType: ""
-    Encounter:  
-      function: ""
+#  additional:
+#    Organization:  
+#      function: ""
+#      resourceType: ""
+#    Location:
+#      function: ""
+#      resourceType: ""
+#    Practitioner:  
+#      function: ""
+#      resourceType: ""
+#    PractitionerRole:  
+#      function: ""
+#      resourceType: ""
+#    Patient:  
+#      function: ""
+#      resourceType: ""
+#    RelatedPerson:  
+#      function: ""
+#      resourceType: ""
+#    Encounter:  
+#      function: ""
 
       
 emr:
@@ -114,7 +120,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-code"
+      globalIdentifier: "http://lifehealthcare.impilo.hospital-code,urn:custom:global:id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -129,6 +135,11 @@ emr:
       location: "admin"
       blockSize: "75"
       globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
+      selectIdentifier: "id"
+    PractitionerRole:  
+      location: "admin"
+      blockSize: "75"
+      globalIdentifier: "id,urn:custom:global:id"
       selectIdentifier: "id"
     Patient:  
       location: "admin"
@@ -251,6 +262,9 @@ sfdc:
     Practitioner:  
       location: "admin"
       blockSize: "75" 
+    PractitionerRole:  
+      location: "admin"
+      blockSize: "75" 
     Patient:  
       location: "admin"
       blockSize: "75" 
@@ -331,7 +345,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     
   bundle:
-    host: "dev-s-api-sfdc-core-bundle-v1"
+    host: "dev-s-api-sfdc-core-bundle-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io" #"dev-s-api-sfdc-core-bundle-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"

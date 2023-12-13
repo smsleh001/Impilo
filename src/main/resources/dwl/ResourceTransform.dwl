@@ -1,6 +1,7 @@
 fun transform(op : "Organization", resource) = resource
 fun transform(op : "Location", resource) = resource
 fun transform(op : "Practitioner", resource) = resource
+fun transform(op : "PractitionerRole", resource) = resource
 fun transform(op : "Patient", resource) = resource
 fun transform(op : "RelatedPerson", resource) = resource
 fun transform(op : "Encounter", resource) = resource
@@ -33,8 +34,57 @@ fun fix(op : "Patient", resources) = resources map (r) -> do {
 		++ (addCommunication(r.resource) - "identifier"))}
 }
 
-fun fix(op : "RelatedPerson", resources) = resources
+fun fix(op : "PractitionerRole", resources) = flatten(resources map (r) -> do {
+	var orgIdentifierValue = (r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-governing-body-identity")[0].value default ""
+    var orgRef = ("http://lifehealthcare.impilo.practice-identifier/" ++ (r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-identifier").value[0]) default ""
+	---
+    [({
+    	"resource": {
+            "resourceType": "Organization",
+            "id": orgIdentifierValue,
+		    "identifier": 
+		    	(r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-identifier"),
+		    "active": true,
+		    "type": [
+		      {
+		        "coding": [
+		          {
+		            "code": "Practice",
+		            "userSelected": false
+		          }
+		        ],
+		        "text": "Practice"
+		      }
+		    ],
+		    "name": (if(!isEmpty(r.resource.text))
+		    		    r.resource.text
+		    	    else "Practice Nr. - " ++ orgIdentifierValue
+		    ),
+		    "telecom": r.resource.telecom
+		  }
+    }),
+    
+    ("resource": {}
+    ++
+    (r.resource - "identifier" - "organization")
+    ++
+    {
+        "organization": {
+            "reference": orgRef,
+            "identifier": {
+                    "system": "urn:custom:sourcesystem:fhirid",
+                    "value": "urn:organization:impilo:"   ++ orgIdentifierValue
+                },
+            "display": (if(!isEmpty(r.resource.text))
+		    		    	r.resource.text
+		    	    	else "Practice Nr. - " ++ orgIdentifierValue)
+        }
+    }
+    )
+    ]
+})
 
+fun fix(op : "RelatedPerson", resources) = resources
 fun fix(op : "Encounter", resources) = resources
 fun fix(op : "Procedure", resources) = resources
 fun fix(op : "Observation", resources) = resources

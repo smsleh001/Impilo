@@ -171,8 +171,8 @@ emr:
     protocol: "HTTPS"
     host: "10.10.31.6"
     port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
+    basePath: "/ImpiloFHIR"
+    responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -185,7 +185,7 @@ emr:
     protocol: "HTTPS"
     host: "10.10.31.6"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -199,7 +199,7 @@ emr:
     protocol: "HTTPS"
     host: "10.10.31.6"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -213,7 +213,7 @@ emr:
     protocol: "HTTPS"
     host: "10.10.31.6"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -227,7 +227,7 @@ emr:
     protocol: "HTTPS"
     host: "10.10.31.6"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"

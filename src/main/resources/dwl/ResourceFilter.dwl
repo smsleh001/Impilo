@@ -2,6 +2,7 @@
 fun filterResources(op : "Organization", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Location", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Practitioner", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "PractitionerRole", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Patient", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "RelatedPerson", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Encounter", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
