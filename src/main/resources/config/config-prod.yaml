@@ -273,7 +273,7 @@ sfdc:
   administration:
     host: "prod-s-api-sfdc-core-administration-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -285,7 +285,7 @@ sfdc:
   clinical:
     host: "prod-s-api-sfdc-core-clinical-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -297,7 +297,7 @@ sfdc:
   diagnostic:
     host: "prod-s-api-sfdc-core-diagnostics-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -309,7 +309,7 @@ sfdc:
   medication:
     host: "prod-s-api-sfdc-core-medication-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -321,7 +321,7 @@ sfdc:
   workflow:
     host: "prod-s-api-sfdc-core-workflow-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "60000"
     idleTimeout: "60000"
@@ -333,7 +333,7 @@ sfdc:
   bundle:
     host: "prod-s-api-sfdc-core-bundle-v1"
     port: "8081"
-    protocol: "HTTP"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:

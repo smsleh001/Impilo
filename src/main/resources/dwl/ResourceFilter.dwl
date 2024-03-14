@@ -49,8 +49,11 @@ fun removeResourcesWithInvalidIdentifiers(resourceType,resources) = ((resources 
 fun buildQueryParameters(resourceType, parameters) = do {
     var resource = (parameters.select filter (r) -> r.resource == resourceType)[0]
     ---
-    (resource.parameters filter ((param) -> isEmpty(param.basedOn))
-    	map (v) -> v.parameter ++ "=" ++ v.value
+//    (resource.parameters filter ((param) -> !isEmpty(param.basedOn))
+//    	map (v) -> v.parameter ++ "=" ++ v.value
+//    ) joinBy "&"
+	(resource.parameters 
+    	map (v) -> v.parameter ++ "=" ++ (flatten([] << v.value) joinBy ",") 
     ) joinBy "&"
 }
 

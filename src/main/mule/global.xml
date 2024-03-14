@@ -8,10 +8,10 @@
             <tls:context>
                 <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
             </tls:context>
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.admin.username}" password="${emr.admin.password}" />
-            </http:authentication>
         </http:request-connection>
+		<http:default-headers >
+			<http:default-header key="Authorization" value="Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsIng1dCI6IlhSdmtvOFA3QTNVYVdTblU3Yk05blQwTWpoQSIsImtpZCI6IlhSdmtvOFA3QTNVYVdTblU3Yk05blQwTWpoQSJ9.eyJhdWQiOiJhcGk6Ly83OTc0NTdjZS1jOWU2LTQ4MDktOWM3ZS1mOTU3Yzg0NGE2ZDMiLCJpc3MiOiJodHRwczovL3N0cy53aW5kb3dzLm5ldC8zYTQyYzA0Ni1mMGY2LTQ3NjctODc0ZC0xYTYxYWRhMWMyN2YvIiwiaWF0IjoxNzEwMzIzODczLCJuYmYiOjE3MTAzMjM4NzMsImV4cCI6MTcxMDMyOTQ1MywiYWNyIjoiMSIsImFpbyI6IkFUUUF5LzhXQUFBQXVxaDZKSU9GV21MdEFNZ2JWZlMwRlpHVU1iUlBNb3lIMW1wK1FaQ2EwY2RCbEZUcDdkSkV1amRtUlZVQmk0WmciLCJhbXIiOlsicHdkIl0sImFwcGlkIjoiYWQyM2UzMTUtNTliMy00NzVlLWE3MjUtYTZjMGI5NzM5ODllIiwiYXBwaWRhY3IiOiIwIiwiZmFtaWx5X25hbWUiOiJOb24tUHJvZCIsImdpdmVuX25hbWUiOiJNdWxlc29mdCIsImlwYWRkciI6IjEwMi4zNy4xNi4xMjMiLCJuYW1lIjoiTXVsZXNvZnQgTm9uLVByb2QiLCJvaWQiOiJiMjUyMWY2ZC1iZWU1LTRkZmMtOTM1ZS02MTIzMjI3NWQ0YTIiLCJvbnByZW1fc2lkIjoiUy0xLTUtMjEtMjM3MjQ4NzE3NC0xMDk1NzQzMzI3LTk0MjkxNTY0NC0xNTI5OTMiLCJyaCI6IjAuQVJFQVJzQkNPdmJ3WjBlSFRScGhyYUhDZjg1WGRIbm15UWxJbkg3NVY4aEVwdE1SQUFBLiIsInNjcCI6IkZISVIuQ29kZVN5c3RlbS5SZWFkIEZISVIuQ29uZGl0aW9uLlJlYWQgRkhJUi5Db25kaXRpb24uV3JpdGUgRkhJUi5FbmNvdW50ZXIuUmVhZCBGSElSLkVuY291bnRlci5Xcml0ZSBGSElSLkxpc3QuUmVhZCBGSElSLk9ic2VydmF0aW9uLlJlYWQgRkhJUi5PYnNlcnZhdGlvbi5Xcml0ZSBGSElSLk9yZ2FuaXphdGlvbi5SZWFkIEZISVIuUGF0aWVudC5SZWFkIEZISVIuUGF0aWVudC5Xcml0ZSBGSElSLlByYWN0aXRpb25lci5SZWFkIEZISVIuUHJvY2VkdXJlLlJlYWQgRkhJUi5Qcm9jZWR1cmUuV3JpdGUiLCJzdWIiOiJ6bG9iUzY0ZEV2Y0hWMnVLOUNIX2RLVUl1TTVZWGhHZkx5aEJvaE9ROVc4IiwidGlkIjoiM2E0MmMwNDYtZjBmNi00NzY3LTg3NGQtMWE2MWFkYTFjMjdmIiwidW5pcXVlX25hbWUiOiJNdWxlc29mdC5Ob24tUHJvZEBsaWZlaGVhbHRoY2FyZS5jby56YSIsInVwbiI6Ik11bGVzb2Z0Lk5vbi1Qcm9kQGxpZmVoZWFsdGhjYXJlLmNvLnphIiwidXRpIjoieEt3alA2RmJzMEN3WnF3SnM5RVVBQSIsInZlciI6IjEuMCJ9.S0EX4tGFQkFK5X950eXk5wIKtIiz6NH6YGBEByvjO55oROPjNyHPcycH_n5ZFm4qjXmnYNFb8w84p-Mx2KAOmZ0t6_hV4zp5nElqE-9tiG74MEm0b5VHsJeX9ZjTsoZ1RImozMvIAJJaA7rtDA4pc5xqu6pXLGxuZzwUXZNwZ8FVU0YDdNP0p7dnCKd-9Z4kVikEWt7fFWD36-e9oPXjP7GvUMI_efTqSHZbpRnxaenJVAmyyTPoCHJYD7HxSBmpUJsUHQy3qqJqtBP4pM2Ysym3IkilRNK_A-tfk0fcGQxBpcVBcRM_a4SUizc5G_8HMbTpRU7Kpp5IaMjnBvaXKQ" />
+		</http:default-headers>
     </http:request-config>
     <http:request-config name="HTTP_EMR_Medication_Request_configuration" doc:name="HTTP Medication Request configuration" doc:id="37e44196-f033-4221-97e2-b985644ff33d" basePath="${emr.medication.basePath}">
         <http:request-connection host="${emr.medication.host}" port="${emr.medication.port}" protocol="${emr.medication.protocol}">
@@ -80,7 +80,7 @@
     </http:request-config>
     <configuration-properties doc:name="Configuration properties" doc:id="01bb12cc-f16d-4865-98fa-37c9c9d906e2" file="config\config-${mule.env}.yaml" />
     <http:request-config name="HTTP_HC_Admin_Request_configuration" doc:name="HTTP Request configuration" doc:id="64390887-e715-4427-8b58-9b9c00e2c825" basePath="${sfdc.administration.basepath}">
-        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" usePersistentConnections="false">
+        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" usePersistentConnections="false" tlsContext="SF_TLS_Context">
 			<reconnection >
 				<reconnect-forever />
 			</reconnection>
@@ -133,13 +133,13 @@
 			<http:default-header key="client_secret" value="${secure::sfdc.bundle.clientSecret}" />
 		</http:default-headers>
     </http:request-config>
-    <global-property doc:name="Global Property" doc:id="aff2da3f-9f36-4327-80a2-c5a45571a35e" name="mule.env" value="dev" />
+    <global-property doc:name="Global Property" doc:id="aff2da3f-9f36-4327-80a2-c5a45571a35e" name="mule.env" value="local" />
     <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.15:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
     <http:listener-config name="fhir-to-fhir-sync-processor-httpListenerConfig" doc:name="HTTP Listener config" doc:id="a57ec4d9-a474-4606-bd4d-04f7c860c318">
         <http:listener-connection host="${http.host}" port="${http.private.port}" />
     </http:listener-config>
     <anypoint-mq:config name="Anypoint_MQ_Config" doc:name="Anypoint MQ Config" doc:id="b1aee445-ad53-43a3-99a4-13eff7c01c31">
-        <anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}">
+        <anypoint-mq:connection url="${mq.global.url}" clientId="${mq.global.clientId}" clientSecret="${secure::mq.global.clientSecret}" tlsContext="SF_TLS_Context">
             <reconnection >
 				<reconnect />
 			</reconnection>

@@ -9,12 +9,14 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
 http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
 http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
-	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="8eed3043-52aa-4e0f-8743-0988e6058003" >
+	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="67937e67-fa75-4c58-a869-f711181076f9">
 		<vm:queues >
 			<vm:queue queueName="resourceRead"/>
 			<vm:queue queueName="resourceComplete" />
 			<vm:queue queueName="sequenceComplete" />
 			<vm:queue queueName="batchJob" queueType="PERSISTENT" />
+			<vm:queue queueName="resourceQuery" />
+			<vm:queue queueName="resourceQueryNext" />
 		</vm:queues>
 	</vm:config>
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
@@ -177,7 +179,7 @@ output application/json
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
 		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
 		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
-		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/>
+		<!-- [STUDIO:"Set Entry Count"]<set-variable value="#[sizeOf(payload.entry default [&#93;)&#93;" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/> [STUDIO] -->
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
 				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
@@ -194,20 +196,24 @@ output application/json
 						<flow-ref doc:name="utility-update-resource-rows" doc:id="801a4b42-aeb2-410f-8c14-2630d7b60856" name="utility-update-resource-rows" />
 					</otherwise>
 				</choice>
-				<set-variable value="#[(vars.fetchParameters.pageCount as Number) + 1]" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" />
-				<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="9281a8ff-6161-4573-8553-a7f06fd2b23d" name="implementation-sync-resouce-block-decoupled"/>
+<!-- [STUDIO:"Increment Page Offset"]<set-variable value="#[(vars.fetchParameters.pageCount as Number) + 1&#93;" doc:name="Increment Page Offset" doc:id="32d7efef-c061-46b8-b12a-e36151899984" variableName="pageOffset" /> [STUDIO] -->
+				<!-- [STUDIO:"implementation-sync-resouce-block-decoupled"]				<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="9281a8ff-6161-4573-8553-a7f06fd2b23d" name="implementation-sync-resouce-block-decoupled" /> [STUDIO] -->
+				<flow-ref doc:name="implementation-set-resource-complete" doc:id="9eef1847-7a80-41ac-974a-20c99a156fd8" name="implementation-set-resource-complete"/>
 			</when>
-			<otherwise >
-				<flow-ref doc:name="utility-set-resource-complete" doc:id="883d3fac-530d-446d-b2ca-f30103ca9ad8" name="utility-set-resource-complete"/>
-				<choice doc:name="Choice" doc:id="8d57fdf6-bbbe-4ace-a74d-1ffc300a1f3a" >
-					<when expression="#[!isEmpty(vars.fetchParameters.queryParameters)]">
-						<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="dc1965d6-7bb5-4922-8ffb-6baf99988946" config-ref="VM_Recursive_Config"/>
-					</when>
-				</choice>
-				<vm:publish queueName="resourceComplete" doc:name="Publish Resource Complete" doc:id="fa562722-0c38-4daf-8772-2915671a06a7" config-ref="VM_Recursive_Config" />
+			<otherwise>
+				<flow-ref doc:name="implementation-set-resource-complete" doc:id="5e41ad0c-43f8-46b9-b435-3232d963c133" name="implementation-set-resource-complete"/>
 			</otherwise>
 		</choice>
 	</flow>
+	<sub-flow name="implementation-set-resource-complete" doc:id="4a2ee8ef-65e7-4e92-8e2e-1dcc802f4908" >
+		<flow-ref doc:name="utility-set-resource-complete" doc:id="f43e2516-f3d2-40e9-9c0b-1704da7364d9" name="utility-set-resource-complete" />
+		<choice doc:name="Choice" doc:id="518f9565-cabc-48b9-9ad1-9fa1e4e5bef2">
+					<when expression="#[!isEmpty(vars.fetchParameters.queryParameters)]">
+						<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="6fd9246e-4fab-4143-9e1e-884e27fbdd9d" config-ref="VM_Recursive_Config" />
+					</when>
+				</choice>
+		<vm:publish queueName="resourceComplete" doc:name="Publish Resource Complete" doc:id="d4cac9fc-f5b7-4087-828c-49732ab8bf6a" config-ref="VM_Recursive_Config" />
+	</sub-flow>
 	<flow name="implementation-sync-process-stop" doc:id="45f75aa9-d9ca-43c2-a19e-680cf9fff2c1" >
 		<flow-ref doc:name="utility-set-process-start" doc:id="f2b80de5-d352-43b8-8cab-fd1927e14017" name="utility-set-process-stop"/>
 	</flow>

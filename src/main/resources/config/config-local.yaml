@@ -35,12 +35,12 @@ skipWrite: "false"
 
 mq:
   global:
-    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/db1a20cf-21c8-4b37-bbcc-3b4e5096437f"
-    clientId: "ce73176cb7034495a2fd5fdc4f4eeaef"
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/e3c4fb1a-13cd-45ed-b323-1a178b2f254d"
+    clientId: "ed1d237040e047dd8d2665a8d9b1ac8b"
   queues:
-    bundle: "uat-impiloQueue"
+    bundle: "dev-impiloQueue"
   publishError:
-    name: "uat-global-error-queue"
+    name: "dev-global-error-queue"
 
 process:
   defaults:
@@ -52,6 +52,7 @@ process:
     - "Organization"
     - "Location"
     - "Practitioner"
+    - "PractitionerRole"
     - "Patient"
     - "Coverage"
     - "Encounter"
@@ -62,6 +63,8 @@ process:
     Location:
       function: "transform"
     Practitioner:  
+      function: "transform"
+    PractitionerRole:  
       function: "transform"
     Patient:  
       function: "transform"
@@ -76,24 +79,27 @@ process:
       - "Condition"
       - "Procedure"
                     
-  additional:
-    Organization:  
-      function: ""
-      resourceType: ""
-    Location:
-      function: ""
-      resourceType: ""
-    Practitioner:  
-      function: ""
-      resourceType: ""
-    Patient:  
-      function: ""
-      resourceType: ""
-    RelatedPerson:  
-      function: ""
-      resourceType: ""
-    Encounter:  
-      function: ""
+#  additional:
+#    Organization:  
+#      function: ""
+#      resourceType: ""
+#    Location:
+#      function: ""
+#      resourceType: ""
+#    Practitioner:  
+#      function: ""
+#      resourceType: ""
+#    PractitionerRole:  
+#      function: ""
+#      resourceType: ""
+#    Patient:  
+#      function: ""
+#      resourceType: ""
+#    RelatedPerson:  
+#      function: ""
+#      resourceType: ""
+#    Encounter:  
+#      function: ""
 
       
 emr:
@@ -114,7 +120,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-code"
+      globalIdentifier: "http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -127,8 +133,13 @@ emr:
         - "type=Bed"
     Practitioner:  
       location: "admin"
-      blockSize: "5"
+      blockSize: "200"
       globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
+      selectIdentifier: "id"
+    PractitionerRole:  
+      location: "admin"
+      blockSize: "75"
+      globalIdentifier: "id,urn:custom:global:id"
       selectIdentifier: "id"
     Patient:  
       location: "admin"
@@ -142,7 +153,7 @@ emr:
       selectIdentifier: "id"
     Encounter:  
       location: "admin"
-      blockSize: "75" 
+      blockSize: "10" 
       globalIdentifier: "http://lifehealthcare.impilo.visit-number"
       selectIdentifier: "id"
     Observation:
@@ -169,9 +180,9 @@ emr:
         
   admin:  
     protocol: "HTTPS"
-    host: "10.10.31.6"
+    host: "FHIRSit.lifehealthcare.co.za"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -225,9 +236,9 @@ emr:
         
   workflow:
     protocol: "HTTPS"
-    host: "10.10.31.6"
+    host: "FHIRSit.lifehealthcare.co.za"
     port: "443"
-    basePath: "/impiloFHIR"
+    basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -244,16 +255,19 @@ sfdc:
   resource:
     Organization:  
       location: "admin"
-      blockSize: "30"
+      blockSize: "75"
     Location:  
       location: "admin"
-      blockSize: "35"     
+      blockSize: "75"     
     Practitioner:  
       location: "admin"
-      blockSize: "25" 
+      blockSize: "75" 
+    PractitionerRole:  
+      location: "admin"
+      blockSize: "75" 
     Patient:  
       location: "admin"
-      blockSize: "25" 
+      blockSize: "75" 
     RelatedPerson:  
       location: "admin"
       blockSize: "75" 
@@ -271,11 +285,11 @@ sfdc:
       blockSize: "75" 
             
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-administration-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
-    responseTimeout: "60000"
+    responseTimeout: "120000"
     idleTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -283,7 +297,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   clinical:
-    host: "uat-s-api-sfdc-core-clinical-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-clinical-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -295,7 +309,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   diagnostic:
-    host: "uat-s-api-sfdc-core-diagnostics-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-diagnostics-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -307,7 +321,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
   
   medication:
-    host: "uat-s-api-sfdc-core-medication-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-medication-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -319,7 +333,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   workflow:
-    host: "uat-s-api-sfdc-core-workflow-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-workflow-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -331,7 +345,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     
   bundle:
-    host: "uat-s-api-sfdc-core-bundle-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "dev-s-api-sfdc-core-bundle-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io" #"dev-s-api-sfdc-core-bundle-v1"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"

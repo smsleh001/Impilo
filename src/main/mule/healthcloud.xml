@@ -8,8 +8,9 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 	<flow name="healthcloud-get-based-on-patient-list" doc:id="98e19583-7404-468f-b7ee-b6c126db9dd4" >
-		<http:request method="GET" doc:name="Patient List from Admin API" doc:id="1702e0a4-389a-45ca-ab7b-7a2b155bc524" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search">
-				<http:headers ><![CDATA[#[output application/java
+		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="8db2409c-7c85-4da8-be1d-6644e4e5f53e" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
+			<http:request method="GET" doc:name="Patient List from Admin API" doc:id="1702e0a4-389a-45ca-ab7b-7a2b155bc524" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search" responseTimeout="${sfdc.administration.responseTimeout}">
+				<http:headers><![CDATA[#[output application/java
 ---
 {
 	"Content-Type" : "application/json+fhir"
@@ -20,6 +21,7 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 	"parentTypeRecordTypes" : "Account:Patient"
 }]]]></http:query-params>
 			</http:request>
+		</until-successful>
 		<ee:transform doc:name="Get Id Number List" doc:id="4c5d61a0-73e2-444b-8399-d7d3a051635b" >
 			<ee:message >
 				<ee:set-payload ><![CDATA[%dw 2.0
@@ -41,11 +43,55 @@ flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifier
 			</ee:message>
 		</ee:transform>
 	</flow>
+	<flow name="healthcloud-get-based-on-impilo-list" doc:id="e1af9793-2ccd-4cba-98c8-65e3d04745db" >
+		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="cddbe476-6720-49d3-bf88-628ba3b10602" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
+			<http:request method="GET" doc:name="Patient List from Admin API" doc:id="e0b75190-9934-4154-a7ff-0a16cdbfe0a9" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search" responseTimeout="${sfdc.administration.responseTimeout}">
+				<http:headers><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/json+fhir"
+}]]]></http:headers>
+			<http:query-params><![CDATA[#[output application/java
+---
+{
+	"parentTypeRecordTypes" : "Account:Patient"
+}]]]></http:query-params>
+			</http:request>
+		</until-successful>
+		<ee:transform doc:name="Get Impilo Id List" doc:id="fa2f4ac8-ea61-4692-bdd0-a80fd5d105e9" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+fun getIdNumbers(payload) = (payload.entry.resource filter (f) -> f.code.text == "Account") map (v) -> 
+do {
+var idValue = ((v.identifiers filter (fi) -> fi.sourceSystem == "urn:custom:global:id") default [])[0].idValue
+var identityArray = idValue splitBy (":")
+---
+    {
+        name: v.name,
+        id: v.id,
+        idValue: idValue,
+        identityNumber: identityArray[-1]
+    }
+}
+---
+(flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifiers)[?($.sourceSystem == "urn:custom:sourcesystem:fhirid")] filter ((item) -> item.idValue contains 'urn:patient:impilo:')).sourceSystemIdentifier]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
 	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
 		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeoutUnit="MINUTES">
 			<reconnect-forever />
+			<anypoint-mq:subscriber-type >
+				<anypoint-mq:polling fetchSize="1">
+					<scheduling-strategy >
+						<fixed-frequency />
+					</scheduling-strategy>
+				</anypoint-mq:polling>
+			</anypoint-mq:subscriber-type>
 
-		</anypoint-mq:subscriber>
+		
+</anypoint-mq:subscriber>
 		<set-variable value="#[attributes.ackToken]" doc:name="Set Variable" doc:id="557a16d3-5a01-400d-98a8-d647e46379ae" variableName="token"/>
 		<ee:transform doc:name="Transform Message" doc:id="89035c4a-f43d-43a2-b9e9-fec996e58c02" >
 			<ee:message >
@@ -102,12 +148,14 @@ output text/plain
 write(payload, "application/json")]]></ee:set-payload>
 						</ee:message>
 					</ee:transform>
-					<anypoint-mq:publish doc:name="Publish" doc:id="f2b127e4-2f9c-473a-a93a-834e0da0c699" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" >
-						<anypoint-mq:body ><![CDATA[#[%dw 2.0
+					<until-successful maxRetries="5" doc:name="Until Successful" doc:id="9b89ac4a-bd5e-4225-ba3d-4f6c2ca09a30" millisBetweenRetries="30000">
+						<anypoint-mq:publish doc:name="Publish" doc:id="f2b127e4-2f9c-473a-a93a-834e0da0c699" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
+						<anypoint-mq:body><![CDATA[#[%dw 2.0
 output application/json
 ---
 read(payload, "application/json")]]]></anypoint-mq:body>
 					</anypoint-mq:publish>
+					</until-successful>
 				</when>
 			</choice>
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a3d4c237-022d-4c86-ba49-757e1ad95973" />
