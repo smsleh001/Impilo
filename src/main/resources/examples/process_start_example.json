@@ -1,7 +1,7 @@
 {
     "date_from": "2020-01-31T00:00:00",
     "date_to": "2023-01-31T00:00:00",
-    "include": ["Practitioner","Patient","Encounter"],
+    "include": ["Organization","Location","Practitioner","PractitionerRole","Patient","Encounter"],
     "select": [
         {
             "resource": "Practitioner",
@@ -16,8 +16,16 @@
             "resource": "Patient",
             "parameters": [
                 {
-                    "parameter": "encounter",
-                    "value": "12345,12346,12347"
+                    "basedOn": "healthcloud-get-based-on-patient-list",
+                    "parameter": "identifier"
+                },
+                {
+                    "parameter": "identifier-type",
+                    "value": "IdNumber"
+                },
+                {
+                    "parameter": "identifier",
+                    "value": "4501210128081,0302240948083"
                 }
             ],
             "filters": [
@@ -37,6 +45,15 @@
                 {
                     "parameter": "encounter",
                     "value": "12345,12346,12347"
+                }
+            ]
+        },
+        {
+            "resource": "Organization",
+            "parameters": [
+                {
+                    "parameter": "type",
+                    "value": "pay"
                 }
             ]
         }

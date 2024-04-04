@@ -111,6 +111,9 @@ emr:
     alias: "ISLocal"   
     path: "keystore/ISLocal.jks"
     password: "changeit"
+  filters:
+    Encounter:
+      participant: "Member,Guarantor"
     
   resource:
     parameters:
@@ -124,7 +127,7 @@ emr:
       selectIdentifier: "id"
     Location:  
       location: "admin"
-      blockSize: "75"    
+      blockSize: "50"    
       globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
       selectIdentifier: "id"
       sequence: 
@@ -154,7 +157,7 @@ emr:
     Encounter:  
       location: "admin"
       blockSize: "10" 
-      globalIdentifier: "http://lifehealthcare.impilo.visit-number"
+      globalIdentifier: "id,http://lifehealthcare.impilo.visit-number"
       selectIdentifier: "id"
     Observation:
       location: "admin"
@@ -258,7 +261,7 @@ sfdc:
       blockSize: "75"
     Location:  
       location: "admin"
-      blockSize: "75"     
+      blockSize: "50"     
     Practitioner:  
       location: "admin"
       blockSize: "75" 

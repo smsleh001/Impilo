@@ -107,7 +107,7 @@ payload]]></ee:set-payload>
 				<http:request method="POST" doc:name="Bundle Request" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" config-ref="HTTP_HC_Bundle_Request_configuration" path="/bundle" responseTimeout="120000">
 			<ee:repeatable-file-store-stream bufferUnit="MB" />
 				<reconnect-forever />
-				<http:headers><![CDATA[#[output application/java
+						<http:headers><![CDATA[#[output application/java
 ---
 {
 	"Accept" : "application/fhir+json",
@@ -133,7 +133,7 @@ payload]]></ee:set-payload>
 </flow>
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
-		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="75">
+		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="50">
 			<logger level="DEBUG" doc:name="Logger - Block Request" doc:id="fe758f80-deb4-4a2f-bffc-86da72c04bd9" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"request": payload&#10;}]' category="Request"/>
 <set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		payload.resource[selectIdentifier]&#10;	else&#10;		(payload.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
 			<set-payload value='#[%dw 2.0&#10;import wrapBundleEntries from dwl::Util&#10;output application/json&#10;---&#10;wrapBundleEntries(payload)]' doc:name="Wrap Payload" doc:id="188becb0-b48d-40dd-b28c-5bfe1d743537" />

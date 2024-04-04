@@ -111,6 +111,9 @@ emr:
     alias: "ISLocal"   
     path: "keystore/ISLocal.jks"
     password: "changeit"
+  filters:
+    Encounter:
+      participant: "Member,Guarantor"
     
   resource:
     parameters:
@@ -124,7 +127,7 @@ emr:
       selectIdentifier: "id"
     Location:  
       location: "admin"
-      blockSize: "75"    
+      blockSize: "50"    
       globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
       selectIdentifier: "id"
       sequence: 
@@ -133,7 +136,7 @@ emr:
         - "type=Bed"
     Practitioner:  
       location: "admin"
-      blockSize: "75"
+      blockSize: "200"
       globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
       selectIdentifier: "id"
     PractitionerRole:  
@@ -153,8 +156,8 @@ emr:
       selectIdentifier: "id"
     Encounter:  
       location: "admin"
-      blockSize: "75" 
-      globalIdentifier: "http://lifehealthcare.impilo.visit-number"
+      blockSize: "10" 
+      globalIdentifier: "id,http://lifehealthcare.impilo.visit-number"
       selectIdentifier: "id"
     Observation:
       location: "admin"
@@ -180,7 +183,7 @@ emr:
         
   admin:  
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "FHIRSit.lifehealthcare.co.za"
     port: "443"
     basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
@@ -236,7 +239,7 @@ emr:
         
   workflow:
     protocol: "HTTPS"
-    host: "FHIRUat.lifehealthcare.co.za"
+    host: "FHIRSit.lifehealthcare.co.za"
     port: "443"
     basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
@@ -258,7 +261,7 @@ sfdc:
       blockSize: "75"
     Location:  
       location: "admin"
-      blockSize: "75"     
+      blockSize: "50"     
     Practitioner:  
       location: "admin"
       blockSize: "75" 
