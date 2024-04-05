@@ -180,6 +180,11 @@ emr:
       selectIdentifier: "id"  
       sequence: 
         - "encounter=@selectList@"
+    Consent:  
+      location: "admin"
+      blockSize: "10" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
         
   admin:  
     protocol: "HTTPS"

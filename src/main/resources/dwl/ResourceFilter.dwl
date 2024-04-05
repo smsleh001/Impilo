@@ -9,6 +9,7 @@ fun filterResources(op : "Encounter", resources,parameters) = if(!isEmpty(resour
 fun filterResources(op : "Observation", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Procedure", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Condition", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Consent", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 
 fun getIdentifierSystem(identifier) = if(!isEmpty(identifier.system)) 
     identifier.system 

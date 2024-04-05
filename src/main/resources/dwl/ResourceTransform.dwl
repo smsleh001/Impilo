@@ -1,3 +1,5 @@
+import * from dw::core::Strings
+
 fun transform(op : "Organization", resource) = resource
 fun transform(op : "Location", resource) = resource
 fun transform(op : "Practitioner", resource) = resource
@@ -5,6 +7,7 @@ fun transform(op : "PractitionerRole", resource) = resource
 fun transform(op : "Patient", resource) = resource
 fun transform(op : "RelatedPerson", resource) = resource
 fun transform(op : "Encounter", resource) = resource
+fun transform(op : "Consent", resource) = resource
 
 fun fix(op : "Organization", resources) = resources
 /*
@@ -160,6 +163,30 @@ fun fix(op : "Procedure", resources) = resources
 fun fix(op : "Observation", resources) = resources
 fun fix(op : "Condition", resources) = resources
 fun fix(op : "QuestionnaireResponse", resources) = resources
+
+fun fix(op : "Consent", resources) = resources map (r) -> do {
+    var consentType = upper(substring(r.resource.category[0].coding[0].code, 0, 3))
+    var status = if(r.resource.status == "active") "Signed" else "Rejected" 
+    ---
+    { "resource" : {
+        "resourceType" : "Consent",
+        "id": r.resource.patient.identifier.value ++ "_" ++ consentType,
+        "status" : status,
+        "subject": {
+            	"reference": "urn:patient:impilo:" ++ r.resource.patient.identifier.value,
+                "display": r.resource.patient.display
+            },
+        "date" : r.resource.dateTime,
+        "regulatoryBasis" : [{
+            "coding" : [{
+	            "system" : "urn:consent:global:code",
+	            "code" : "urn:consent:global:" ++ consentType,
+	            "display": consentType ++ " Consent"
+            }]
+        }]
+      }
+    }
+}
 
 fun createImpiloPatient(resource) = createIdentifier("usual","http://lifehealthcare.impilo.patient", resource.id)
 fun createImpiloEntityId(resource) = createIdentifier("usual","http://lifehealthcare.impilo.entity-id", resource.id)
