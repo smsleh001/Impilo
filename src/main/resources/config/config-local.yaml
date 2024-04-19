@@ -56,7 +56,9 @@ process:
     - "Patient"
     - "Coverage"
     - "Encounter"
-    
+#  additional:
+#    Encounter:
+#    - "Condition"
   transform:
     Organization:  
       function: "transform"
@@ -72,35 +74,18 @@ process:
       function: "transform"
     Encounter:  
       function: "transform"
+    InsurancePlan:  
+      function: "transform"
+    Observation:  
+      function: "transform"
+    Coverage:  
+      function: "transform"
 
-  contains:
-    Encounter:
+  contains:   
+    Encounter:    
       - "Observation"
-      - "Condition"
-      - "Procedure"
-                    
-#  additional:
-#    Organization:  
-#      function: ""
-#      resourceType: ""
-#    Location:
-#      function: ""
-#      resourceType: ""
-#    Practitioner:  
-#      function: ""
-#      resourceType: ""
-#    PractitionerRole:  
-#      function: ""
-#      resourceType: ""
-#    Patient:  
-#      function: ""
-#      resourceType: ""
-#    RelatedPerson:  
-#      function: ""
-#      resourceType: ""
-#    Encounter:  
-#      function: ""
-
+      - "Coverage"
+                   
       
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
@@ -122,8 +107,8 @@ emr:
       lastModifiedDateTime: "last-updated"
     Organization:  
       location: "admin"
-      blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      blockSize: "40"
+      globalIdentifier: "id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -147,7 +132,7 @@ emr:
     Patient:  
       location: "admin"
       blockSize: "75" 
-      globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      globalIdentifier: "urn:custom:global:id,http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
       selectIdentifier: "id"
     RelatedPerson:  
       location: "admin"
@@ -161,6 +146,13 @@ emr:
       selectIdentifier: "id"
     Observation:
       location: "admin"
+      blockSize: "75" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
+    Coverage:
+      location: "finance"
       blockSize: "75" 
       globalIdentifier: "id"
       selectIdentifier: "id"
@@ -185,10 +177,15 @@ emr:
       blockSize: "10" 
       globalIdentifier: "id"
       selectIdentifier: "id"
-        
+    InsurancePlan:  
+      location: "finance"
+      blockSize: "50" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+              
   admin:  
     protocol: "HTTPS"
-    host: "FHIRSit.lifehealthcare.co.za"
+    host: "FHIRUat.lifehealthcare.co.za"
     port: "443"
     basePath: "/ImpiloFHIR"
     responseTimeout: "60000"
@@ -263,7 +260,7 @@ sfdc:
   resource:
     Organization:  
       location: "admin"
-      blockSize: "75"
+      blockSize: "40"
     Location:  
       location: "admin"
       blockSize: "50"     
@@ -290,7 +287,13 @@ sfdc:
       blockSize: "75" 
     Condition:  
       location: "clinical"
-      blockSize: "75" 
+      blockSize: "75"
+    InsurancePlan:  
+      location: "finance"
+      blockSize: "75"
+    Coverage:  
+      location: "finance"
+      blockSize: "75"
             
   administration:
     host: "dev-s-api-sfdc-core-administration-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
@@ -363,3 +366,6 @@ sfdc:
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
       
+mappings:
+  organizationAffiliation:
+    role: "Administrator-Scheme"

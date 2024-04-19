@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api/current/mule-life-healthcare-fhir-admin-api.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
 	<flow name="healthcloud-get-based-on-patient-list" doc:id="98e19583-7404-468f-b7ee-b6c126db9dd4" >
 		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="8db2409c-7c85-4da8-be1d-6644e4e5f53e" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
 			<http:request method="GET" doc:name="Patient List from Admin API" doc:id="1702e0a4-389a-45ca-ab7b-7a2b155bc524" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search" responseTimeout="${sfdc.administration.responseTimeout}">
@@ -133,9 +134,9 @@ payload]]></ee:set-payload>
 </flow>
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
-		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="50">
+		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="75">
 			<logger level="DEBUG" doc:name="Logger - Block Request" doc:id="fe758f80-deb4-4a2f-bffc-86da72c04bd9" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"request": payload&#10;}]' category="Request"/>
-<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		payload.resource[selectIdentifier]&#10;	else&#10;		(payload.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
+<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;var resources = payload.resource filter ((item, index) -&gt; item.resourceType == vars.resourceType)&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		// Add filter resourceType&#10;		resources[selectIdentifier]&#10;	else&#10;		(resources.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
 			<set-payload value='#[%dw 2.0&#10;import wrapBundleEntries from dwl::Util&#10;output application/json&#10;---&#10;wrapBundleEntries(payload)]' doc:name="Wrap Payload" doc:id="188becb0-b48d-40dd-b28c-5bfe1d743537" />
 			<set-variable value="#[payload]" doc:name="Save Payload" doc:id="fc940497-eb0e-4c2d-af3c-d7a72d4bdba2" variableName="retainPayload"/>
 			<choice doc:name="Choice" doc:id="8d36b79b-7a87-47f5-8b30-9c9d051ea78e">
@@ -165,7 +166,22 @@ read(payload, "application/json")]]]></anypoint-mq:body>
 		</foreach>
 	</flow>
 	<flow name="healthcloud-write-contained" doc:id="b102c782-1e1b-4fe3-aa58-16009dc3d1a4" >
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var definedSequence = (Mule::p('process.contains.' ++ vars.resourceType) splitBy (&quot;,&quot;)) default []&#10;var containedTypes = payload..*resourceType distinctBy $&#10;---&#10;((if(isEmpty(definedSequence))&#10;	containedTypes&#10;else&#10;	definedSequence) - &quot;Bundle&quot;) - vars.resourceType]" doc:name="Set Sequence of Contained" doc:id="e2005e97-5812-414c-9be2-4d773bec4fec" variableName="containedResourcesTypes"/>
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var definedSequence = (Mule::p('process.contains.' ++ vars.resourceType) splitBy (&quot;,&quot;)) default []&#10;var containedTypes = payload..*resourceType distinctBy $&#10;---&#10;(&#10;//	(if(isEmpty(definedSequence))&#10;//		containedTypes&#10;//	else&#10;		definedSequence default []&#10;//	)&#10;	- &quot;Bundle&quot;&#10;) - vars.resourceType]" doc:name="Set Sequence of Contained" doc:id="e2005e97-5812-414c-9be2-4d773bec4fec" variableName="containedResourcesTypes"/>
+		<choice doc:name="Choice" doc:id="31031dc6-f9a4-4b75-8849-8c9e2c28af7c" >
+			<when expression='#[vars.resourceType == "Encounter"]'>
+				<os:store doc:name="Store parentObjectList" doc:id="d290079c-d854-4422-a30b-bfeff94d0c70" key="parentObjectList" objectStore="Processor_Object_Store">
+			<os:value><![CDATA[#[%dw 2.0
+output application/json
+---
+(payload.entry filter ((item, index) -> item.resource.resourceType == vars.resourceType))
+map ((item, index) -> {
+        "Encounter": (item.resource.identifier filter ((i) -> i.system == "urn:custom:global:id"))[0].value,
+        "Patient": item.resource.subject.reference
+    }
+)]]]></os:value>
+		</os:store>
+			</when>
+		</choice>
 		<choice doc:name="Choice" doc:id="ecf9aedc-55db-4b9f-bca6-bbb53fe90d66" >
 			<when expression="#[!isEmpty(vars.containedResourcesTypes)]">
 				<parallel-foreach doc:name="Parallel For Each ResourceType" doc:id="e253296b-2044-4365-8039-1d79d352b1ae" collection="#[vars.containedResourcesTypes]" maxConcurrency="3" timeout="120000" target="containedResponse">

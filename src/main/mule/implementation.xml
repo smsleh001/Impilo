@@ -88,7 +88,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 	</flow>
 	<flow name="implementation-sync-resource-write-group" doc:id="fbe8c54e-c204-4214-adf8-5a4edeb27cca" >
 		<flow-ref doc:name="Write Resources to HealthCloud" doc:id="15457271-524d-40b8-9eb3-6991da9d5fdc" name="healthcloud-write-resources" target="writeResult" />
-		<set-variable value="#[Mule::p('process.additional.' ++ vars.resourceType ++ &quot;.resourceType&quot;) default []]" doc:name="Set Additional Functions" doc:id="3b122b5e-77cf-436f-bb35-58db2250597a" variableName="additionalFunctions" />
+		<set-variable value="#[Mule::p('process.additional.' ++ vars.resourceType) splitBy(&quot;,&quot;) default []]" doc:name="Set Additional Functions" doc:id="3b122b5e-77cf-436f-bb35-58db2250597a" variableName="additionalFunctions" />
 		<foreach doc:name="For Each Function" doc:id="717fd27c-b594-4522-8752-a04cf16aebcd" collection="#[vars.additionalFunctions]">
 			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Initialize Additional Array" doc:id="78fd0fd4-43f8-4661-9699-68ab51999c0b" variableName="additionalResources" />
 			<foreach doc:name="For Each Resource" doc:id="a602db1e-10f6-4fe7-8405-7c131de62d89" collection="#[payload]">
@@ -120,7 +120,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 import normalize from dwl::Normalize::NormalizeUtils
 import changeResourceContext from dwl::Context::ContextUtils
 
-output application/json
+output application/json skipNullOn="everywhere"
 ---
 changeResourceContext(normalize(payload))]]></ee:set-payload>
 					</ee:message>
@@ -180,9 +180,12 @@ output application/json
 		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
 		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
 		<!-- [STUDIO:"Set Entry Count"]<set-variable value="#[sizeOf(payload.entry default [&#93;)&#93;" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/> [STUDIO] -->
+		<os:retrieve doc:name="Retrieve parentObjectList" doc:id="b9818a23-f9cb-4911-922c-fb9b3e292a03" key="parentObjectList" objectStore="Processor_Object_Store" target="parentObjectList">
+			<os:default-value ><![CDATA[[]]]></os:default-value>
+		</os:retrieve>
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
-				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />

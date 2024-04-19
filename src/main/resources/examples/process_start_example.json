@@ -1,7 +1,7 @@
 {
     "date_from": "2020-01-31T00:00:00",
     "date_to": "2023-01-31T00:00:00",
-    "include": ["Organization","Location","Practitioner","PractitionerRole","Patient","Encounter"],
+    "include": ["Organization","Location","Practitioner","PractitionerRole","Patient","Encounter","InsurancePlan"],
     "select": [
         {
             "resource": "Practitioner",
@@ -41,10 +41,14 @@
         },
         {
             "resource": "Encounter",
-            "selections": [
+            "parameters": [
                 {
-                    "parameter": "encounter",
-                    "value": "12345,12346,12347"
+                    "parameter": "patient",
+                    "value": "2673180,5687734,3761461"
+                },
+                {
+                    "parameter": "status",
+                    "value": "In-Progress,Finished"
                 }
             ]
         },
@@ -53,7 +57,11 @@
             "parameters": [
                 {
                     "parameter": "type",
-                    "value": "pay"
+                    "value": "pay,prov,adm"
+                },
+                {
+                    "parameter": "accessOnly",
+                    "value": "no"
                 }
             ]
         }

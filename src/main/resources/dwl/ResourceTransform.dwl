@@ -1,4 +1,5 @@
 import * from dw::core::Strings
+import * from dwl::Util
 
 fun transform(op : "Organization", resource) = resource
 fun transform(op : "Location", resource) = resource
@@ -8,8 +9,50 @@ fun transform(op : "Patient", resource) = resource
 fun transform(op : "RelatedPerson", resource) = resource
 fun transform(op : "Encounter", resource) = resource
 fun transform(op : "Consent", resource) = resource
+fun transform(op : "InsurancePlan", resource) = resource
+fun transform(op : "Observation", resource) = resource
+fun transform(op : "Coverage", resource) = resource
 
-fun fix(op : "Organization", resources) = resources
+fun fix(op : "Organization", resources, parentObjectList) = resources map (r) -> do {
+    var inType = r.resource."type"[0].text
+    var resType = if (inType == "Administrator") "Administrator" else if (inType == "Payer") "Scheme" else inType
+    var globalId = if ((inType == "Administrator") or (inType == "Payer"))
+                "urn:" ++ lower(resType) ++ ":global:" ++ (r.resource.identifier filter ((item) -> item.system == "http://lifehealthcare.impilo.fund-id"))[0].value
+             else "urn:organization:global:" ++ r.resource.id
+    ---
+    { "resource" :
+        {
+            "resourceType": "Organization",
+            "id": r.resource.id,
+            "active": r.resource.active,
+            "type": [
+            {
+                "coding": [
+                {
+                    "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                    "code": resType,
+                    "display": resType
+                }
+                ],
+                "text": resType
+            }
+            ],
+            "name": r.resource.name
+        }
+        ++
+        {
+            "identifier" : [
+                    {
+                        "system": "urn:custom:global:id",
+                        "value": globalId,
+                        "use": "official"
+                    }
+                ]
+        }
+        ++
+        (r.resource - "id" - "active" - "type" - "name" - "identifier" - "alias" - "meta" - "resourceType") //- "telecom" - "address" - "extension"
+    }
+}
 /*
 fun fix(op : "Location", resources) = resources map (r) -> do {
 	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
@@ -19,25 +62,27 @@ fun fix(op : "Location", resources) = resources map (r) -> do {
 }
 */
 
-fun fix(op : "Location", resources) = resources map (r) -> do {
+fun fix(op : "Location", resources, parentObjectList) = resources map (r) -> do {
 	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
 	var identifiers = (r.resource.identifier filter (f) -> f.system != "http://lifehealthcare.impilo.hospital-unit-id") default []
 	---
 	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf" - "name")) ++ {"name": r.resource.id} ))
 }
 
-fun fix(op : "Practitioner", resources) = resources map (r) -> (r - "resource") ++ {"resource": addCommunication(r.resource)}
+fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) -> (r - "resource") ++ {"resource": addCommunication(r.resource)}
 
-fun fix(op : "Patient", resources) = resources map (r) -> do {
+fun fix(op : "Patient", resources, parentObjectList) = flatten(resources map (r) -> do {
     var zaId = createSouthAfricaId(r.resource, "http://lifehealthcare.impilo.south-african-id")
     var identifiers = if(!isEmpty(zaId)) (r.resource.identifier default []) << zaId else (r.resource.identifier default [])
 ---
-	(r - "resource") ++ {"resource": 
+	[(r - "resource") ++ {"resource": 
 	({"identifier": (identifiers << createImpiloPatient(r.resource)) << createImpiloEntityId(r.resource) } 
-		++ (addCommunication(r.resource) - "identifier"))}
-}
+		++ (addCommunication(r.resource) - "identifier")) - "extension"}]
+	++
+	buildPatientConsent(r.resource)
+})
 
-fun fix(op : "PractitionerRole", resources) = flatten(resources map (r) -> do {
+fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resources map (r) -> do {
 	var orgIdentifierValue = (r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-governing-body-identity")[0].value default ""
     var orgRef = ("http://lifehealthcare.impilo.practice-identifier/" ++ (r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-identifier").value[0]) default ""
 	---
@@ -87,7 +132,7 @@ fun fix(op : "PractitionerRole", resources) = flatten(resources map (r) -> do {
     ]
 })
 
-fun fix(op : "Encounter", resources) = flatten(resources map (r) -> (
+fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
         r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "location"
@@ -123,27 +168,27 @@ fun fix(op : "Encounter", resources) = flatten(resources map (r) -> (
             }
         }
         //participant type.code++system, participant individual identifier to reference
-        ++ {
-            "participant": (r.resource.participant filter (!("Member,Guarantor" contains $."type"[0].text))) map ((participant) ->
-                {
-                    "type": [
-                        {
-                        "coding": [
-                            {
-                                "code": participant."type"[0].coding[0].code,
-                                "display": participant."type"[0].text,
-                                "system": "http://lifehealthcare.impilo.encounter-participant-type"
-                            }
-                        ],
-                        "text": participant."type"[0].text
-                        }
-                    ],
-                    "individual": {
-                        "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
-                    }
-                }
-            )
-        }
+//        ++ {
+//            "participant": (r.resource.participant filter (!("Member,Guarantor" contains $."type"[0].text))) map ((participant) ->
+//                {
+//                    "type": [
+//                        {
+//                        "coding": [
+//                            {
+//                                "code": participant."type"[0].coding[0].code,
+//                                "display": participant."type"[0].text,
+//                                "system": "http://lifehealthcare.impilo.encounter-participant-type"
+//                            }
+//                        ],
+//                        "text": participant."type"[0].text
+//                        }
+//                    ],
+//                    "individual": {
+//                        "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
+//                    }
+//                }
+//            )
+//        }
         // serviceProvider from LAST location
         ++ {
             "serviceProvider": {
@@ -158,13 +203,31 @@ fun fix(op : "Encounter", resources) = flatten(resources map (r) -> (
     ++ buildProcedures(r.resource)
 ))
 
-fun fix(op : "RelatedPerson", resources) = resources
-fun fix(op : "Procedure", resources) = resources
-fun fix(op : "Observation", resources) = resources
-fun fix(op : "Condition", resources) = resources
-fun fix(op : "QuestionnaireResponse", resources) = resources
+fun fix(op : "RelatedPerson", resources, parentObjectList) = resources
+fun fix(op : "Procedure", resources, parentObjectList) = resources
 
-fun fix(op : "Consent", resources) = resources map (r) -> do {
+fun fix(op : "Observation", resources, parentObjectList) = resources map (r) -> do {
+    var encounterRef = "urn:encounter:global:" ++ substringAfterLast(r.resource.encounter.reference, "/")
+    var patientRef = (parentObjectList filter ((item) -> item.Encounter == encounterRef))[0].Patient default ""
+    ---
+    { "resource" : 
+    	r.resource - "encounter" - "valueCodeableConcept" - "performer"
+    	++ 
+    	{
+	        "encounter": {
+                "reference": encounterRef
+            },
+            "subject": {
+	            "reference": patientRef
+            }
+        }
+    }
+}
+
+fun fix(op : "Condition", resources, parentObjectList) = resources
+fun fix(op : "QuestionnaireResponse", resources, parentObjectList) = resources
+
+fun fix(op : "Consent", resources, parentObjectList) = resources map (r) -> do {
     var consentType = upper(substring(r.resource.category[0].coding[0].code, 0, 3))
     var status = if(r.resource.status == "active") "Signed" else "Rejected" 
     ---
@@ -185,6 +248,101 @@ fun fix(op : "Consent", resources) = resources map (r) -> do {
             }]
         }]
       }
+    }
+}
+
+fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources map (r) -> do {
+    [{"resource":
+    ((r.resource - "ownedBy" - "administeredBy")) ++
+        { 
+            "ownedBy": {
+                "reference": "urn:organization:impilo:" ++ r.resource.ownedBy.reference,
+                "type": "urn:custom:sourcesystem:fhirid"
+            },
+            "administeredBy": {
+                "reference": "urn:organization:impilo:" ++ (r.resource.administeredBy.reference replace "ad" with "adm"),
+                "type": "urn:custom:sourcesystem:fhirid"
+            }
+        }
+    }]
+    <<
+	{
+      "resource":
+        {
+        "resourceType": "OrganizationAffiliation",
+        "id": (r.resource.administeredBy.reference ++ "_" ++ r.resource.ownedBy.reference),
+        "active": true,
+        "organization": {
+            "reference": "urn:organization:impilo:" ++ r.resource.ownedBy.reference,
+            "type": "urn:custom:sourcesystem:fhirid"
+        },
+        "participatingOrganization": {
+            "reference": "urn:organization:impilo:" ++ (r.resource.administeredBy.reference replace "ad" with "adm"),
+            "type": "urn:custom:sourcesystem:fhirid"
+        },
+        "code": [
+            {
+            "coding": [
+                {
+                "system": "SFDC/HealthCloudGA__ReciprocalRole__c",
+                "code": getMappedValue("organizationAffiliation", "role", "undefined")
+                }
+            ]
+            }
+        ]
+        }
+    }
+})
+
+fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do {
+    var status = if(r.resource.status == "active") "Signed" else "Rejected" 
+    var saID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
+    var dob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
+    var planId = (r.resource.extension filter ((item) -> item.valueIdentifier.system == "http://lifehealthcare.impilo.option-id"))[0].valueIdentifier.value
+    ---
+    {
+        "resource":
+        {
+            "resourceType": "Coverage",
+            "id": r.resource.id,
+            "policyHolder": {
+                    "reference": getPatientReference(saID, null, null, dob)
+            },
+            "payor": [
+                {   "reference" : "urn:organization:impilo:" ++ r.resource.payor[0].identifier.value,
+                    "display": r.resource.payor[0].display
+                }
+            ],
+            "identifier": [
+                {
+                    "system": "urn:custom:global:id",
+                    "value": "urn:coverage:global:" ++ r.resource.id,
+                    "use": "official"
+                },
+                {
+                    "system": "MembershipNumber",
+                    "value": r.resource.subscriberID
+                }
+            ],
+            "status": r.resource.status,
+            "beneficiary": {
+                "reference": "urn:patient:impilo:" ++ r.resource.beneficiary.identifier.value
+            },
+            "dependent": r.resource.dependant,
+            "class": [
+                {
+                    "type": {
+                        "coding": [
+                            {
+                                "system": "http://lifehealthcare.impilo.option-id",
+                                "code": "Option Id"
+                            }
+                        ]
+                    },
+                    "value": "urn:insuranceplan:global:" ++ planId
+                }
+            ]
+        }
     }
 }
 
@@ -306,68 +464,117 @@ var procedures = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
 var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.system == "https://lifehealthcare.impilo.icd-code-id")
 ---
     procedures map ((item) -> 
-        {
-            "resourceType": "Procedure",
-            "id": item.condition.identifier.value,
-            "status": fhirObj.status,
-            "category": {
-                "coding": [
-                    {
-                        "system": "http://snomed.info/sct",
-                        "code": "CAT12342",
-                        "display": "Diagnostic procedure (procedure)"
-                    }
-                ],
-                "text": "Diagnostic procedure"
-            },
-            "code": {
-                "coding": [
-                    {
-                        "system": item.extension[0].uri,
-                        "code": item.extension[0].valueCodeableConcept.text,
-                        "display": item.extension[0].valueCodeableConcept.coding[0].display
-                    }
-                ],
-                "text": item.extension[0].valueCodeableConcept.coding[0].display
-            },
-            "subject": {
-                "reference": "urn:patient:impilo:" ++ fhirObj.subject.identifier.value
-            },
-            "encounter": {
-                "reference": "urn:encounter:global:" ++ fhirObj.id
-            },
-            "performedPeriod": {
-                "start": fhirObj.period.start,
-                "end": fhirObj.period.end
-            },      
-            "performer": fhirObj.participant map ((doctor) -> 
-                {
-                    "function": {
-                        "coding": doctor."type".coding[0]
-                    },
-                    "actor": {
-                        "reference": doctor.individual.reference
-                    }
-                }
-            ),
-            "location": fhirObj.location[0].location,
-            "reasonCode": conditions map ((item) -> 
-                {
-                    "coding": [
-                        {
-                            "system": item.extension[0].uri,
-                            "code": item.extension[0].valueCodeableConcept.text,
-                            "display": item.extension[0].valueCodeableConcept.coding[0].display
-                        }
-                        ],
-                        "text": item.extension[0].valueCodeableConcept.coding[0].display    
-                }
-            ),
-            "reasonReference": conditions map ((item) -> 
-                {
-                    "reference": "urn:condition:global:" ++ item.condition.identifier.value
-                }
-            )
+        { "resource":{
+	            "resourceType": "Procedure",
+	            "id": item.condition.identifier.value,
+	            "status": fhirObj.status,
+	            "category": {
+	                "coding": [
+	                    {
+	                        "system": "http://snomed.info/sct",
+	                        "code": "CAT12342",
+	                        "display": "Diagnostic procedure (procedure)"
+	                    }
+	                ],
+	                "text": "Diagnostic procedure"
+	            },
+	            "code": {
+	                "coding": [
+	                    {
+	                        "system": item.extension[0].uri,
+	                        "code": item.extension[0].valueCodeableConcept.text,
+	                        "display": item.extension[0].valueCodeableConcept.coding[0].display
+	                    }
+	                ],
+	                "text": item.extension[0].valueCodeableConcept.coding[0].display
+	            },
+	            "subject": {
+	                "reference": "urn:patient:impilo:" ++ fhirObj.subject.identifier.value
+	            },
+	            "encounter": {
+	                "reference": "urn:encounter:global:" ++ fhirObj.id
+	            },
+	            "performedPeriod": {
+	                "start": fhirObj.period.start,
+	                "end": fhirObj.period.end
+	            },      
+//	            "performer": (fhirObj.participant filter (!("Member,Guarantor" contains $."type"[0].text))) 
+//                map ((participant) ->
+//                    {
+//                        "function": {
+//                            "coding": [
+//                                {
+//                                    "code": participant."type"[0].coding[0].code,
+//                                    "display": participant."type"[0].text,
+//                                    "system": "http://lifehealthcare.impilo.encounter-participant-type"
+//                                }
+//                            ],
+//                            "text": participant."type"[0].text
+//                        },
+//                        "actor": {
+//                            "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
+//                        }
+//                    }
+//                ),
+	            "location": fhirObj.location[0].location,
+	            
+	            // The codes has duplicates and there are even duplicate conditions
+	            // Should be a unique list
+	            // Salesforce only has one bundle lookup
+	            // Investigate the value in creating a bundle for each procedure
+	            // Impilo does not link procedures to conditions
+//	            "reasonCode": conditions map ((item) -> 
+//	                {
+//	                    "coding": [
+//	                        {
+//	                            "system": item.extension[0].uri,
+//	                            "code": item.extension[0].valueCodeableConcept.text,
+//	                            "display": item.extension[0].valueCodeableConcept.coding[0].display
+//	                        }
+//	                        ],
+//	                        "text": item.extension[0].valueCodeableConcept.coding[0].display    
+//	                }
+//	            ),
+//	            "reasonReference": conditions map ((item) -> 
+//	                {
+//	                    "reference": "urn:condition:global:" ++ item.condition.identifier.value
+//	                }
+//	            )
+	        }
         }
     )
 }
+
+fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map (r) -> do {
+    var consentType =   if ((r.uri) contains("receive-marketing"))
+                            "Marketing"
+                        else if ((r.uri) contains("receive-reminders"))
+                            "Reminders"
+                        else "Other"
+    var status = if(r.valueBinary == "true") "Signed" else "Rejected" 
+    ---
+        { "resource" :  {
+            "resourceType" : "Consent",
+            "id": fhirObj.id ++ "_" ++ consentType,
+            "identifier": [
+		      {
+		        "use": "official",
+		        "system": "urn:custom:global:id",
+		        "value": "urn:consent:global:" ++ fhirObj.id ++ "_" ++ consentType
+		      }
+		    ],
+            "status" : status,
+            "subject": {
+                    "reference": "urn:patient:impilo:" ++ fhirObj.id,
+                    "display": fhirObj.name[0].text
+                },
+            "date" : fhirObj.meta.lastUpdated,
+            "regulatoryBasis" : [{
+                "coding" : [{
+                    "system" : "urn:consent:global:code",
+                    "code" : "urn:consent:global:" ++ consentType,
+                    "display": consentType ++ " Consent"
+                }]
+            }]
+        }}
+} else {}

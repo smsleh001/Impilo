@@ -9,7 +9,7 @@ var stsError = "Error"
 fun format(datetimeString) = datetimeString as String as DateTime
 
 fun getResource(processStatus, resourceType) = do {
-    (processStatus.resources filter ((rt) -> rt.resourceType == resourceType))[0]
+    (processStatus.resources filter ((rt) -> rt.resourceType == resourceType))[0] default {}
 }
 
 fun newProcess(history, dateFrom, dateTo, include, exclude) = do {

@@ -82,7 +82,7 @@ fun doIdentifiers(removeList, payload) = do {
 	var sourceSystemName = Mule::p('emr.sourceSystem')
     var remList = removeList //++ ['urn:custom:sourcesystem:fhirid','urn:custom:global:id' ]
     ---
-    flatten(([ globalIdentifier(payload),
+    flatten(([ if (payload.resourceType == "Organization") null else globalIdentifier(payload),
         {
             "use": "usual",
             "system": "urn:custom:sourcesystem:fhirid",
