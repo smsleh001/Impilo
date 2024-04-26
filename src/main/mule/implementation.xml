@@ -179,7 +179,6 @@ output application/json
 	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
 		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
 		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
-		<!-- [STUDIO:"Set Entry Count"]<set-variable value="#[sizeOf(payload.entry default [&#93;)&#93;" doc:name="Set Entry Count" doc:id="b9bcd043-b8ee-40e9-b51e-9dc54c9676f6" variableName="resourceCount"/> [STUDIO] -->
 		<os:retrieve doc:name="Retrieve parentObjectList" doc:id="b9818a23-f9cb-4911-922c-fb9b3e292a03" key="parentObjectList" objectStore="Processor_Object_Store" target="parentObjectList">
 			<os:default-value ><![CDATA[[]]]></os:default-value>
 		</os:retrieve>

@@ -232,7 +232,7 @@ payload]]]></http:body>
 		<logger level="INFO" doc:name="Logger - START" doc:id="dd240d82-f0b1-478f-a505-d5fecef836a4" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 		<choice doc:name="Choice" doc:id="5b3fa738-5338-4429-846e-669c2ac0e9e7" >
 			<when expression="#[!Mule::p('skipWrite')]">
-				<http:request method="POST" doc:name="HC Diagnostic Resources" doc:id="e6c7373f-ad0b-4de8-a45e-b25ed70146a5" config-ref="HTTP_HC_Diagnostic_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+				<http:request method="POST" doc:name="HC Diagnostic Resources" doc:id="e6c7373f-ad0b-4de8-a45e-b25ed70146a5" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
 			<http:body><![CDATA[#[%dw 2.0
 output application/json
 ---
@@ -246,7 +246,7 @@ payload]]]></http:body>
 		<logger level="INFO" doc:name="Logger - START" doc:id="e9871cae-20cc-4ad2-aaa7-a31f2e5df946" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 		<choice doc:name="Choice" doc:id="36677a42-a36e-447c-8137-abeaceb0a49c" >
 			<when expression="!Mule::p('skipWrite')">
-				<http:request method="POST" doc:name="HC Clinical Resources" doc:id="7e6ef4e3-d013-434c-92c0-555d85f4c4da" config-ref="HTTP_HC_Clinical_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+				<http:request method="POST" doc:name="HC Clinical Resources" doc:id="7e6ef4e3-d013-434c-92c0-555d85f4c4da" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
 			<http:body><![CDATA[#[%dw 2.0
 output application/json
 ---
@@ -260,7 +260,7 @@ payload]]]></http:body>
 		<logger level="INFO" doc:name="Logger - START" doc:id="d12734a8-a245-4b1a-91ef-9573b9bd3c61" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP" />
 		<choice doc:name="Choice" doc:id="2293c017-a230-433a-b92f-ba632c3308d5" >
 			<when expression="!Mule::p('skipWrite')">
-				<http:request method="POST" doc:name="HC Medication Resources" doc:id="1f0cd46f-bac8-4663-9157-bb3c8abad96d" config-ref="HTTP_HC_Medication_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+				<http:request method="POST" doc:name="HC Medication Resources" doc:id="1f0cd46f-bac8-4663-9157-bb3c8abad96d" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
 			<http:body><![CDATA[#[%dw 2.0
 output application/json
 ---
@@ -274,7 +274,7 @@ payload]]]></http:body>
 		<logger level="INFO" doc:name="Logger - START" doc:id="e5aa0019-7a5f-4455-a70d-72a6e92357ea" message="#['Writing to CloudHub - ' ++ vars.resourceType]" category="START/STOP"/>
 		<choice doc:name="Choice" doc:id="8dc1e2a7-d558-4e61-a78a-784451594689" >
 			<when expression="!Mule::p('skipWrite')">
-				<http:request method="POST" doc:name="HC Workflow Resources" doc:id="bc97695d-0cbf-4a4f-a8e0-1a6b4c9c9c76" config-ref="HTTP_HC_Workflow_Request_configuration" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
+				<http:request method="POST" doc:name="HC Workflow Resources" doc:id="bc97695d-0cbf-4a4f-a8e0-1a6b4c9c9c76" path="#['/' ++ vars.resourceType ++ '/List']" sendBodyMode="ALWAYS">
 			<http:body><![CDATA[#[%dw 2.0
 output application/json
 ---

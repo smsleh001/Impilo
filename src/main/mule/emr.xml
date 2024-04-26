@@ -94,48 +94,4 @@ vars.inputPayload - "pageCount" - "resultList"
 			</otherwise>
 			</choice>
 	</flow>
-	<flow name="emr-get-diagnostic-resources" doc:id="c5e5c2f0-8e52-4b79-aa7f-06e90f46ff3d" >
-		<http:request method="GET" doc:name="EMR Diagnostic Resources" doc:id="ae266ecb-a566-4143-a93f-b6388c743ab5" config-ref="HTTP_EMR_Diagnostic_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
-			<http:query-params ><![CDATA[#[output application/java
----
-{
-	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
-	"_summary" : "no"
-}]]]></http:query-params>	
-		</http:request>
-	</flow>
-	<flow name="emr-get-medication-resources" doc:id="0d2fe58e-2de1-4a78-ba52-cc1cacae5705" >
-		<http:request method="GET" doc:name="EMR Medication Resource" doc:id="671a8039-32b1-4f46-a548-b1ffebba6217" config-ref="HTTP_EMR_Medication_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
-			<http:query-params ><![CDATA[#[output application/java
----
-{
-	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
-	"_summary" : "no"
-}]]]></http:query-params>	
-		</http:request>
-	</flow>
-	<flow name="emr-get-clinical-resources" doc:id="0ab9f3d4-10cd-448c-ae32-5c71fd182f70" >
-		<http:request method="GET" doc:name="EMR Clinical Resource" doc:id="2d5506d2-acba-4061-b8f1-ab2dda4a3469" config-ref="HTTP_EMR_Clinical_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
-			<http:query-params ><![CDATA[#[output application/java
----
-{
-	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
-	"_summary" : "no"
-}]]]></http:query-params>	
-		</http:request>
-	</flow>
-	<flow name="emr-get-workflow-resources" doc:id="ad16b958-81c7-475e-b2de-f91013e1b861" >
-		<http:request method="GET" doc:name="EMR Workflow Resource" doc:id="91b9d3aa-f55e-4da7-b7e9-1b7b8c3b5164" config-ref="HTTP_EMR_Workflow_Request_configuration" path="#['/' ++ payload.resourceType ++ payload.queryParameters]" responseTimeout="60000">
-			<http:query-params ><![CDATA[#[output application/java
----
-{
-	(Mule::p('emr.resource.parameters.pageSize')) : payload.pageSize,
-	(Mule::p('emr.resource.parameters.pageOffset')) : ((payload.pageCount as Number) * (payload.pageSize as Number)) + 1,
-	"_summary" : "no"
-}]]]></http:query-params>
-		</http:request>
-	</flow>
 </mule>

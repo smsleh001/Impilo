@@ -1,5 +1,6 @@
 import * from dw::core::Strings
 import * from dwl::Util
+import * from dw::util::Coercions
 
 fun transform(op : "Organization", resource) = resource
 fun transform(op : "Location", resource) = resource
@@ -53,14 +54,6 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
         (r.resource - "id" - "active" - "type" - "name" - "identifier" - "alias" - "meta" - "resourceType") //- "telecom" - "address" - "extension"
     }
 }
-/*
-fun fix(op : "Location", resources) = resources map (r) -> do {
-	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
-	var identifiers = (r.resource.identifier filter (f) -> f.system != "http://lifehealthcare.impilo.hospital-unit-id") default []
-	---
-	((r - "resource")) ++ ("resource": {} ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization"))))
-}
-*/
 
 fun fix(op : "Location", resources, parentObjectList) = resources map (r) -> do {
 	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
@@ -168,27 +161,27 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
             }
         }
         //participant type.code++system, participant individual identifier to reference
-//        ++ {
-//            "participant": (r.resource.participant filter (!("Member,Guarantor" contains $."type"[0].text))) map ((participant) ->
-//                {
-//                    "type": [
-//                        {
-//                        "coding": [
-//                            {
-//                                "code": participant."type"[0].coding[0].code,
-//                                "display": participant."type"[0].text,
-//                                "system": "http://lifehealthcare.impilo.encounter-participant-type"
-//                            }
-//                        ],
-//                        "text": participant."type"[0].text
-//                        }
-//                    ],
-//                    "individual": {
-//                        "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
-//                    }
-//                }
-//            )
-//        }
+        ++ {
+            "participant": (r.resource.participant filter (!((Mule::p(("filters.Encounter.participant") default "Member,Guarantor") contains $."type"[0].text))) map ((participant) ->
+                {
+                    "type": [
+                        {
+                        "coding": [
+                            {
+                                "code": participant."type"[0].coding[0].code,
+                                "display": participant."type"[0].text,
+                                "system": "http://lifehealthcare.impilo.encounter-participant-type"
+                            }
+                        ],
+                        "text": participant."type"[0].text
+                        }
+                    ],
+                    "individual": {
+                        "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
+                    }
+                }
+            )
+        }
         // serviceProvider from LAST location
         ++ {
             "serviceProvider": {
@@ -203,7 +196,30 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
     ++ buildProcedures(r.resource)
 ))
 
-fun fix(op : "RelatedPerson", resources, parentObjectList) = resources
+fun fix(op : "RelatedPerson", resources, parentObjectList) = resources map (r) -> do {
+    var patientRef = "urn:patient:impilo:" ++ r.resource.patient.identifier.value
+    var relationshipName = (r.resource.relationship.text default "") ++ "-Patient"
+---
+	{ "resource" : 
+		r.resource - "patient" - "relationship"
+		++
+		{
+	        "patient": {
+	            "reference": patientRef
+	        },
+            "relationship": {
+                "coding": [
+                    {
+                    "code": relationshipName,
+                    "userSelected": false
+                    }
+                ],
+                "text": relationshipName
+            }
+	    }
+	}
+}
+
 fun fix(op : "Procedure", resources, parentObjectList) = resources
 
 fun fix(op : "Observation", resources, parentObjectList) = resources map (r) -> do {
@@ -221,6 +237,10 @@ fun fix(op : "Observation", resources, parentObjectList) = resources map (r) -> 
 	            "reference": patientRef
             }
         }
+        ++
+        if(!r.resource.valueString? and r.resource.valueInteger?){
+            "valueString": toString(r.resource.valueInteger)
+        } else {}
     }
 }
 
@@ -498,24 +518,24 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
 	                "start": fhirObj.period.start,
 	                "end": fhirObj.period.end
 	            },      
-//	            "performer": (fhirObj.participant filter (!("Member,Guarantor" contains $."type"[0].text))) 
-//                map ((participant) ->
-//                    {
-//                        "function": {
-//                            "coding": [
-//                                {
-//                                    "code": participant."type"[0].coding[0].code,
-//                                    "display": participant."type"[0].text,
-//                                    "system": "http://lifehealthcare.impilo.encounter-participant-type"
-//                                }
-//                            ],
-//                            "text": participant."type"[0].text
-//                        },
-//                        "actor": {
-//                            "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
-//                        }
-//                    }
-//                ),
+	            "performer": (fhirObj.participant filter (!("Member,Guarantor" contains $."type"[0].text))) 
+                map ((participant) ->
+                    {
+                        "function": {
+                            "coding": [
+                                {
+                                    "code": participant."type"[0].coding[0].code,
+                                    "display": participant."type"[0].text,
+                                    "system": "http://lifehealthcare.impilo.encounter-participant-type"
+                                }
+                            ],
+                            "text": participant."type"[0].text
+                        },
+                        "actor": {
+                            "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
+                        }
+                    }
+                ),
 	            "location": fhirObj.location[0].location,
 	            
 	            // The codes has duplicates and there are even duplicate conditions
