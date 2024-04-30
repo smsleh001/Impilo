@@ -103,7 +103,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      globalIdentifier: "id,urn:custom:global:id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"

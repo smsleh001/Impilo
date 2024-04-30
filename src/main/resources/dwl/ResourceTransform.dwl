@@ -24,7 +24,6 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
     { "resource" :
         {
             "resourceType": "Organization",
-            "id": r.resource.id,
             "active": r.resource.active,
             "type": [
             {
@@ -47,7 +46,12 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
                         "system": "urn:custom:global:id",
                         "value": globalId,
                         "use": "official"
-                    }
+                    },
+                    {
+			            "use": "usual",
+			            "system": "urn:custom:sourcesystem:fhirid",
+			            "value": "urn:organization:impilo:" ++ r.resource.id
+			        }
                 ]
         }
         ++
@@ -62,7 +66,20 @@ fun fix(op : "Location", resources, parentObjectList) = resources map (r) -> do 
 	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf" - "name")) ++ {"name": r.resource.id} ))
 }
 
-fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) -> (r - "resource") ++ {"resource": addCommunication(r.resource)}
+fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) -> (r - "resource") 
+++ 
+(({"resource": ((addCommunication(r.resource)) - "address")
+	++ 
+    { "address":
+        r.resource.address map ((addr) -> 
+            addr
+            ++
+            {
+                "text": (addr.city ++ " " ++ addr.district ++ " " ++ addr.state ++ " " ++ addr.postalCode ++ " " ++ addr.country) replace "\n" with ""
+            }
+        )
+    }
+}))
 
 fun fix(op : "Patient", resources, parentObjectList) = flatten(resources map (r) -> do {
     var zaId = createSouthAfricaId(r.resource, "http://lifehealthcare.impilo.south-african-id")
@@ -84,7 +101,14 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
             "resourceType": "Organization",
             "id": orgIdentifierValue,
 		    "identifier": 
-		    	(r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-identifier"),
+		    	( (r.resource.identifier filter (f) -> f."type".coding[0].system ==  "http://lifehealthcare.impilo.practice-identifier")
+		    	  <<  	
+			      {
+			        "use": "official",
+			        "system": "urn:custom:global:id",
+			        "value": "urn:organization:global:" ++ orgIdentifierValue
+			      }
+			    ),
 		    "active": true,
 		    "type": [
 		      {
@@ -180,7 +204,7 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
                         "reference": "urn:practitioner:impilo:" ++ participant.individual.identifier.value
                     }
                 }
-            )
+            ))
         }
         // serviceProvider from LAST location
         ++ {
@@ -253,7 +277,7 @@ fun fix(op : "Consent", resources, parentObjectList) = resources map (r) -> do {
     ---
     { "resource" : {
         "resourceType" : "Consent",
-        "id": r.resource.patient.identifier.value ++ "_" ++ consentType,
+        "id": r.resource.patient.identifier.value ++ consentType,
         "status" : status,
         "subject": {
             	"reference": "urn:patient:impilo:" ++ r.resource.patient.identifier.value,
@@ -280,7 +304,7 @@ fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources m
                 "type": "urn:custom:sourcesystem:fhirid"
             },
             "administeredBy": {
-                "reference": "urn:organization:impilo:" ++ (r.resource.administeredBy.reference replace "ad" with "adm"),
+                "reference": "urn:organization:impilo:" ++ r.resource.administeredBy.reference,
                 "type": "urn:custom:sourcesystem:fhirid"
             }
         }
@@ -290,14 +314,14 @@ fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources m
       "resource":
         {
         "resourceType": "OrganizationAffiliation",
-        "id": (r.resource.administeredBy.reference ++ "_" ++ r.resource.ownedBy.reference),
+        "id": (r.resource.administeredBy.reference ++ r.resource.ownedBy.reference) replace  "_" with "",
         "active": true,
         "organization": {
             "reference": "urn:organization:impilo:" ++ r.resource.ownedBy.reference,
             "type": "urn:custom:sourcesystem:fhirid"
         },
         "participatingOrganization": {
-            "reference": "urn:organization:impilo:" ++ (r.resource.administeredBy.reference replace "ad" with "adm"),
+            "reference": "urn:organization:impilo:" ++ r.resource.administeredBy.reference,
             "type": "urn:custom:sourcesystem:fhirid"
         },
         "code": [
