@@ -599,7 +599,7 @@ fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map 
     ---
         { "resource" :  {
             "resourceType" : "Consent",
-            "id": fhirObj.id ++ "_" ++ consentType,
+            "id": fhirObj.id ++ consentType,
             "identifier": [
 		      {
 		        "use": "official",

@@ -238,9 +238,9 @@ sfdc:
       blockSize: "75"
             
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-administration-v1" #-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "120000"
     idleTimeout: "60000"
@@ -250,9 +250,9 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   bundle:
-    host: "uat-s-api-sfdc-core-bundle-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-bundle-v1" #-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:
