@@ -134,6 +134,8 @@ emr:
       blockSize: "75" 
       globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
       selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
     Encounter:  
       location: "admin"
       blockSize: "75" 

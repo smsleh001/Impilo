@@ -63,7 +63,7 @@ fun fix(op : "Location", resources, parentObjectList) = resources map (r) -> do 
 	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
 	var identifiers = (r.resource.identifier filter (f) -> f.system != "http://lifehealthcare.impilo.hospital-unit-id") default []
 	---
-	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf" - "name")) ++ {"name": r.resource.id} ))
+	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf"))))
 }
 
 fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) -> (r - "resource") 
@@ -604,7 +604,7 @@ fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map 
 		      {
 		        "use": "official",
 		        "system": "urn:custom:global:id",
-		        "value": "urn:consent:global:" ++ fhirObj.id ++ "_" ++ consentType
+		        "value": "urn:consent:global:" ++ fhirObj.id ++ consentType
 		      }
 		    ],
             "status" : status,

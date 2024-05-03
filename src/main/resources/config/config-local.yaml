@@ -29,12 +29,12 @@ skipWrite: "false"
 
 mq:
   global:
-    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/e3c4fb1a-13cd-45ed-b323-1a178b2f254d"
-    clientId: "ed1d237040e047dd8d2665a8d9b1ac8b"
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/db1a20cf-21c8-4b37-bbcc-3b4e5096437f"
+    clientId: "ce73176cb7034495a2fd5fdc4f4eeaef"
   queues:
-    bundle: "dev-impiloQueue"
+    bundle: "uat-impiloQueue"
   publishError:
-    name: "dev-global-error-queue"
+    name: "uat-global-error-queue"
 
 process:
   defaults:
@@ -103,7 +103,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -134,6 +134,8 @@ emr:
       blockSize: "75" 
       globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
       selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
     Encounter:  
       location: "admin"
       blockSize: "75" 
@@ -183,7 +185,7 @@ emr:
     host: "FHIRUat.lifehealthcare.co.za"
     port: "443"
     basePath: "/ImpiloFHIR"
-    responseTimeout: "60000"
+    responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"
@@ -193,6 +195,7 @@ emr:
     domain: "lhc"
     username: "mutesoftnonpro"
     password: "1Health@1234"
+    
 
 sfdc:
   keystore:
@@ -237,7 +240,7 @@ sfdc:
       blockSize: "75"
             
   administration:
-    host: "dev-s-api-sfdc-core-administration-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "uat-s-api-sfdc-core-administration-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -247,9 +250,9 @@ sfdc:
       frequency: "2000"
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-    
+
   bundle:
-    host: "dev-s-api-sfdc-core-bundle-v1" #"dev-s-api-sfdc-core-bundle-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "uat-s-api-sfdc-core-bundle-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
     port: "443"
     protocol: "HTTPS"
     basepath: "/api"
@@ -258,4 +261,3 @@ sfdc:
       frequency: "2000"
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-      

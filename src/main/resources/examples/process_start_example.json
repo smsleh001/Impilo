@@ -52,6 +52,10 @@
             "resource": "Encounter",
             "parameters": [
                 {
+                    "basedOn": "healthcloud-get-based-on-impilo-list",
+                    "parameter": "patient"
+                },
+                {
                     "parameter": "patient",
                     "value": "2673180,5687734,3761461"
                 },

@@ -79,7 +79,7 @@ process:
     Encounter:    
       - "Observation"
       - "Coverage"
-      - "RelatedPerson"
+#      - "RelatedPerson"
                    
       
 emr:
@@ -103,7 +103,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "id,urn:custom:global:id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
       selectIdentifier: "id"
     Location:  
       location: "admin"
@@ -134,6 +134,8 @@ emr:
       blockSize: "75" 
       globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
       selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
     Encounter:  
       location: "admin"
       blockSize: "75" 
@@ -183,7 +185,7 @@ emr:
     host: "FHIRUat.lifehealthcare.co.za"
     port: "443"
     basePath: "/ImpiloFHIR"
-    responseTimeout: "60000"
+    responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"

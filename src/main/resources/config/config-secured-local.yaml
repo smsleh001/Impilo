@@ -1,10 +1,11 @@
 mq:
   global:
-    clientSecret: "![KfksMON8vZDYVjKQjyK2eXIFFauM5sh1waWh39Uo+rkX8nEZzvp2Dg==]"
+    clientSecret: "![CM8E6VDkR9frYMR2ftl615rDJrcO1C15SxJYLA7xfZD5hXTs1e4OeA==]"
+    
 sfdc:
   keystore:
     password: "![XohG9h1O7XnvWo7FR4WD1Q==]"
-                    
+                       
   administration:
     clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
 
