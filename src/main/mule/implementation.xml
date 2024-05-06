@@ -22,6 +22,33 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
 	</flow>
+	<flow name="implementation-scheduler" doc:id="9d0aecb8-9108-4a8a-aa51-68616e52b259" >
+		<scheduler doc:name="Scheduler" doc:id="7b445983-4809-4ef2-b12f-b002edb2b680" disallowConcurrentExecution="true" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="${schedule.frequency}" timeUnit="MINUTES" startDelay="${schedule.startDelay}"/>
+			</scheduling-strategy>
+		</scheduler>
+		<choice doc:name="Choice" doc:id="8478ed48-0e03-46f7-832b-4c09369c7774" >
+			<when expression="#[Mule::p('schedule.disable') == &quot;false&quot;]">
+				<flow-ref doc:name="utility-get-status-history" doc:id="e2cfa322-358d-4fdc-80c8-2b2f48ea1cd8" name="utility-get-status-history" />
+				<ee:transform doc:name="Build Payload" doc:id="608af313-ece7-48ca-a696-c9d7c469b597">
+			<ee:message>
+						<ee:set-payload resource="dwl/ProcessingPayload.dwl" />
+			</ee:message>
+		</ee:transform>
+				<logger level="DEBUG" doc:name="Log scheduled payload" doc:id="43c8e70b-c340-4431-806f-04d541318ab6" message="Scheduled payload -- #[payload]" category="${hc.logger.package}" />
+				<flow-ref doc:name="implementation-sync-process" doc:id="3fa61b2d-eb0d-441e-a853-6f7c97023ebc" name="implementation-sync-process" />
+			</when>
+			<otherwise >
+				<logger level="DEBUG" doc:name="Log schedule disabled" doc:id="d0cd09a1-e1ee-4ef5-ad6d-ebe07d11facd" message="Schedule disabled" category="${hc.logger.package}"/>
+			</otherwise>
+		</choice>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="9c52dde6-681c-4f0e-bd7b-448c9897c766">
+				<logger level="DEBUG" doc:name="Log Try again later" doc:id="e95874f2-ef0f-4467-ba3c-69e2d3d91888" message="Try again later" category="${hc.logger.package}"/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
 	<flow name="implementation-input-selections" doc:id="2645e85e-1167-467e-9cd2-848200f658f9" >
 		<set-variable value="#[%dw 2.0&#10;output application/json &#10;fun getSelectOnList(payload) = (payload.select map (o) -&gt; {&#10;    resourceType: o.resource,&#10;    parameters: o.parameters filter (fi) -&gt; !isEmpty(fi.basedOn)&#10;}) filter (f) -&gt; !isEmpty(f.parameters)&#10;---&#10;getSelectOnList(vars.inputParameters)]" doc:name="Selectable Parameters" doc:id="67937e67-fa75-4c58-a869-f711181076f9" variableName="selectableParameters"/>
 		<foreach doc:name="For Each Selectable Parameter" doc:id="fc0edcc4-167e-4c1d-9f30-61d1a72a7b8c" collection="#[vars.selectableParameters]">
@@ -49,6 +76,11 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 		</foreach>
 		<flow-ref doc:name="utility-set-process-complete" doc:id="371fba6d-de60-4b22-9666-ae359d36d9be" name="utility-set-process-complete"/>
 		<flow-ref doc:name="utility-get-status" doc:id="589c10d7-22f9-449f-aedd-a5cd4ba59017" name="utility-get-status"/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="1082417d-64c1-4b44-abf5-98fe6234c4b3" >
+				<flow-ref doc:name="utility-set-process-error" doc:id="4949d9e9-5a08-4338-8c59-7e1ece1aa2e6" name="utility-set-process-error"/>
+			</on-error-propagate>
+		</error-handler>
 	</flow>
 	<flow name="implementation-setup-sync-resource" doc:id="f477ddc1-b925-4061-ac5d-79b8b45df6d3" >
 		<set-variable value="#[attributes.uriParams.'resourceType']" doc:name="Set Resource Type" doc:id="bda3128a-be74-4483-8cda-fd82a1fb2130" variableName="resourceType"/>
@@ -202,8 +234,8 @@ output application/json
 				<!-- [STUDIO:"implementation-sync-resouce-block-decoupled"]				<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="9281a8ff-6161-4573-8553-a7f06fd2b23d" name="implementation-sync-resouce-block-decoupled" /> [STUDIO] -->
 				<flow-ref doc:name="implementation-set-resource-complete" doc:id="9eef1847-7a80-41ac-974a-20c99a156fd8" name="implementation-set-resource-complete"/>
 			</when>
-			<otherwise>
-				<flow-ref doc:name="implementation-set-resource-complete" doc:id="5e41ad0c-43f8-46b9-b435-3232d963c133" name="implementation-set-resource-complete"/>
+			<otherwise >
+				<flow-ref doc:name="utility-set-resource-complete" doc:id="a14c192a-3c9b-4725-a2b9-76fc57e2a590" name="utility-set-resource-complete"/>
 			</otherwise>
 		</choice>
 	</flow>

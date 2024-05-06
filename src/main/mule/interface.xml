@@ -152,7 +152,7 @@ output application/json
     </flow>
     <flow name="get:\$sync\history:fhir-to-fhir-sync-processor-config">
         <logger level="INFO" doc:name="Logger - Start" doc:id="6d1c2af9-9a64-4231-9509-e5f7f82f45cf" message="[GET] /sync/history : START" category="START/STOP" />
-        <flow-ref doc:name="implementation-sync-process-stop" doc:id="8436e025-7a15-44c9-ab12-413339485e5e" name="implementation-sync-process-stop" />
+        <flow-ref doc:name="implementation-sync-process-history" doc:id="8436e025-7a15-44c9-ab12-413339485e5e" name="implementation-sync-process-history" />
         <logger level="INFO" doc:name="Logger - End" doc:id="29acf2f9-11f7-43cd-809c-63160e68adf5" message="[GET] /sync/history : END" category="START/STOP" />
     </flow>
     <flow name="post:\queues\move:application\json:fhir-to-fhir-sync-processor-config">

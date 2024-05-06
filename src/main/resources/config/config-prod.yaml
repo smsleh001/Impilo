@@ -36,19 +36,26 @@ mq:
   publishError:
     name: "prod-global-error-queue"
 
+schedule:
+  disable: "true"
+  frequency: "15"
+  startDelay: "0"
+  
 process:
   defaults:
-    fromDate: "2020-01-01T00:00:00" 
+    fromDate: "2024-05-01T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    blockSize: "40" 
   retries:
-    read: "1"
-    write: "1"
+    read: "3"
+    write: "3"
   sequence: 
     - "Organization"
     - "Location"
     - "Practitioner"
     - "PractitionerRole"
     - "Patient"
-    - "Coverage"
+    - "Consent"
     - "Encounter"
 #  additional:
 #    Encounter:

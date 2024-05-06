@@ -43,6 +43,11 @@ var identityArray = idValue splitBy (":")
 flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifiers)[?($.sourceSystem == "urn:custom:global:id")].sourceSystemIdentifier]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="09e636a1-c7e9-4058-a728-a088c5caa88a" >
+				<flow-ref doc:name="utility-set-process-error" doc:id="80e98113-ba11-4f3c-8fa3-fd45f8fdc358" name="utility-set-process-error"/>
+			</on-error-propagate>
+		</error-handler>
 	</flow>
 	<flow name="healthcloud-get-based-on-impilo-list" doc:id="e1af9793-2ccd-4cba-98c8-65e3d04745db" >
 		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="cddbe476-6720-49d3-bf88-628ba3b10602" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
@@ -79,6 +84,11 @@ var identityArray = idValue splitBy (":")
 (flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifiers)[?($.sourceSystem == "urn:custom:sourcesystem:fhirid")] filter ((item) -> item.idValue contains 'urn:patient:impilo:')).sourceSystemIdentifier]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f4a67994-1ee8-461c-ba4c-32438cac0074" >
+				<flow-ref doc:name="utility-set-process-error" doc:id="89d25273-912d-4d42-8279-11bc99679ee0" name="utility-set-process-error"/>
+			</on-error-propagate>
+		</error-handler>
 	</flow>
 	<flow name="healthcloud-consume-process" doc:id="17c16554-5202-45cb-9215-95063d765ae5" >
 		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="a27a115c-c1ad-478f-ace0-298f846493e3" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeoutUnit="MINUTES">
