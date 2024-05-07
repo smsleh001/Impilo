@@ -235,7 +235,7 @@ output application/json
 				<flow-ref doc:name="implementation-set-resource-complete" doc:id="9eef1847-7a80-41ac-974a-20c99a156fd8" name="implementation-set-resource-complete"/>
 			</when>
 			<otherwise >
-				<flow-ref doc:name="utility-set-resource-complete" doc:id="a14c192a-3c9b-4725-a2b9-76fc57e2a590" name="utility-set-resource-complete"/>
+				<flow-ref doc:name="implementation-set-resource-complete" doc:id="a14c192a-3c9b-4725-a2b9-76fc57e2a590" name="implementation-set-resource-complete"/>
 			</otherwise>
 		</choice>
 	</flow>
