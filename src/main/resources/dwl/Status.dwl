@@ -143,9 +143,9 @@ fun updateResourceRows(processStatus, resourceType, total, processed, skipped) =
 var resource = getResource(processStatus, resourceType)
 var newResource = (resource - "rows" - "contained") ++ {
         "rows": {
-        "total": (resource.rows.total default 0) + total as Number,
-        "processed": (resource.rows.processed default 0) + processed,
-        "skipped": (resource.rows.skipped default 0) + skipped,
+        "total": (total default 0) as Number, //(resource.rows.total default 0) + total as Number,
+        "processed": (resource.rows.processed default 0) + (processed default 0),
+        "skipped": (resource.rows.skipped default 0) + (skipped default 0),
         "blockSize": resource.rows.blockSize
     },
     "contained": resource.contained

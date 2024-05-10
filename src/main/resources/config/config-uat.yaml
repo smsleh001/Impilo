@@ -86,9 +86,7 @@ process:
     Encounter:    
       - "Observation"
       - "Coverage"
-#      - "RelatedPerson"
-                   
-      
+      - "RelatedPerson"
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
   sourceSystem: "impilo"

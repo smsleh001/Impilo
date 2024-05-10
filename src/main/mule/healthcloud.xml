@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
 	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:life-healthcare-fhir-admin-api="http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api http://www.mulesoft.org/schema/mule/life-healthcare-fhir-admin-api/current/mule-life-healthcare-fhir-admin-api.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
@@ -193,11 +195,11 @@ map ((item, index) -> {
 			</when>
 		</choice>
 		<choice doc:name="Choice" doc:id="ecf9aedc-55db-4b9f-bca6-bbb53fe90d66" >
-			<when expression="#[!isEmpty(vars.containedResourcesTypes)]">
-				<parallel-foreach doc:name="Parallel For Each ResourceType" doc:id="e253296b-2044-4365-8039-1d79d352b1ae" collection="#[vars.containedResourcesTypes]" maxConcurrency="3" timeout="120000" target="containedResponse">
-			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="ee358105-1dff-41f1-a55f-7dfe34c8af59" variableName="resourceType" />
-			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="d62bce4a-5253-42a2-8438-f3b1ca996dee" name="implementation-sync-resource-OfType" />
-		</parallel-foreach>
+			<when expression="#[(!isEmpty(vars.containedResourcesTypes) and !isEmpty(vars.selectList))]">
+				<foreach doc:name="For Each" doc:id="9670ba13-313d-4988-8b1d-c6e3eb7083c1" collection="#[vars.containedResourcesTypes]">
+					<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="ee358105-1dff-41f1-a55f-7dfe34c8af59" variableName="resourceType" />
+					<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="d62bce4a-5253-42a2-8438-f3b1ca996dee" name="implementation-sync-resource-OfType" />
+				</foreach>
 			</when>
 		</choice>
 	</flow>

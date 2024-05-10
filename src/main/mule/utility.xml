@@ -120,7 +120,7 @@ output application/json
 import updateResourceRows from dwl::Status
 output application/json
 ---
-updateResourceRows(vars.status, vars.resourceType,vars.currentProcessed + vars.currentSkipped, vars.currentProcessed,vars.currentSkipped)]]]></os:value>
+updateResourceRows(vars.status, vars.resourceType,vars.resourceCount, vars.currentProcessed,vars.currentSkipped)]]]></os:value>
 		</os:store>
 	</flow>
 	<flow name="utility-set-contained-values" doc:id="ec8ddca4-44e3-4ebb-a92d-8994508b1669" >
