@@ -115,10 +115,10 @@ emr:
       blockSize: "50"    
       globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
       selectIdentifier: "id"
-      sequence: 
-        - "type=Ward"
-        - "type=Room"
-        - "type=Bed"
+#      sequence: 
+#        - "type=Ward"
+#        - "type=Room"
+#        - "type=Bed"
     Practitioner:  
       location: "admin"
       blockSize: "200"

@@ -73,6 +73,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			<flow-ref doc:name="utility-set-resource-start" doc:id="037a3918-4712-45e2-80c6-947e427776d1" name="utility-set-resource-start" />
 			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
 			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="59eb25b7-5b0c-4bba-9a5e-cca2c9fea25e" config-ref="VM_Recursive_Config" timeoutUnit="DAYS"/>
+			<logger level="DEBUG" doc:name="Logger" doc:id="9dc365a8-5893-4364-9abf-39a10752ee11" message='#["Resource complete " ++ vars.resourceType]' category="Contained"/>
 		</foreach>
 		<flow-ref doc:name="utility-set-process-complete" doc:id="371fba6d-de60-4b22-9666-ae359d36d9be" name="utility-set-process-complete"/>
 		<flow-ref doc:name="utility-get-status" doc:id="589c10d7-22f9-449f-aedd-a5cd4ba59017" name="utility-get-status"/>

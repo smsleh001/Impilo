@@ -411,7 +411,7 @@ fun managingOrganization(identifier, managingOrganization) = do {
 var manOrg = if(!isEmpty(managingOrganization)) managingOrganization else {}
 var merged = manOrg ++ {"managingOrganization": {
 	(if(!manOrg."type"?) { "type": identifier.system } else {}),
-	"reference": identifier.value 
+	"reference": "urn:location:global:" ++ identifier.value 
  }} 
 ---
  (merged groupBy $$) mapObject (($$): ($ pluck $))

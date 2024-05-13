@@ -78,7 +78,7 @@ output application/json
             "parameters": [
                 {
                     "parameter": "type",
-                    "value": "Room,Bed,Ward"
+                    "value": "Ward,Room,Bed"
                 }
             ]
         }

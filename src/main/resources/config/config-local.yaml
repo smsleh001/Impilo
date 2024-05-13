@@ -83,7 +83,7 @@ process:
       function: "transform"
 
   contains:   
-    Encounters:    
+    Encounter:    
       - "Observation"
       - "Coverage"
       - "RelatedPerson"

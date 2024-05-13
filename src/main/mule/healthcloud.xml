@@ -146,9 +146,10 @@ payload]]></ee:set-payload>
 </flow>
 	<flow name="healthcloud-write-resources" doc:id="43ecd800-278c-4d82-aa36-8bf9f1b74499" >
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submit HC Resources" doc:id="fd37e44f-a46f-4879-a82b-46f29b5960cc" variableName="submitHCResources"/>
+		<set-variable value="#[vars.resourceType]" doc:name="Set originalType" doc:id="a4e4413c-ad02-4c57-b81b-871b896e48c9" variableName="originalType" />
 		<foreach doc:name="For Each Block" doc:id="64bd6625-9f77-41d4-b8bd-4e20e5980e58" collection="#[vars.submitResources]" batchSize="40">
 			<logger level="DEBUG" doc:name="Logger - Block Request" doc:id="fe758f80-deb4-4a2f-bffc-86da72c04bd9" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"request": payload&#10;}]' category="Request"/>
-<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;var resources = payload.resource filter ((item, index) -&gt; item.resourceType == vars.resourceType)&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		// Add filter resourceType&#10;		resources[selectIdentifier]&#10;	else&#10;		(resources.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
+			<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;var resources = payload.resource filter ((item, index) -&gt; item.resourceType == vars.resourceType)&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		// Add filter resourceType&#10;		resources[selectIdentifier] default []&#10;	else&#10;		(resources.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="590ec043-1f55-40cf-8606-50831004d50e" variableName="selectList" />
 			<set-payload value='#[%dw 2.0&#10;import wrapBundleEntries from dwl::Util&#10;output application/json&#10;---&#10;wrapBundleEntries(payload)]' doc:name="Wrap Payload" doc:id="188becb0-b48d-40dd-b28c-5bfe1d743537" />
 			<set-variable value="#[payload]" doc:name="Save Payload" doc:id="fc940497-eb0e-4c2d-af3c-d7a72d4bdba2" variableName="retainPayload"/>
 			<choice doc:name="Choice" doc:id="8d36b79b-7a87-47f5-8b30-9c9d051ea78e">
@@ -174,6 +175,7 @@ read(payload, "application/json")]]]></anypoint-mq:body>
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a3d4c237-022d-4c86-ba49-757e1ad95973" />
 			<remove-variable doc:name="Remove Saved Paylaod" doc:id="e0da6af2-828c-4741-8f43-8b6d1b748a9e" variableName="retainPayload"/>
 			<flow-ref doc:name="healthcloud-write-contained" doc:id="5865ab75-1ec2-465a-be1e-51cb0deb24b8" name="healthcloud-write-contained" />
+			<set-variable value="#[vars.originalType]" doc:name="Restore resourceType" doc:id="ad199dac-90b2-4c09-8ab0-e3fc2828f752" variableName="resourceType"/>
 			<logger level="DEBUG" doc:name="Logger - Block Response" doc:id="cbc5e172-1752-4768-997c-29f90285abfb" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"response": payload&#10;}]' category="Response"/>
 		</foreach>
 	</flow>
@@ -194,6 +196,7 @@ map ((item, index) -> {
 		</os:store>
 			</when>
 		</choice>
+		<logger level="DEBUG" doc:name="Logger" doc:id="400ee7e3-26f3-44cd-a6a4-fe9347d28f2b" message='#[{"vars.containedResourcesTypes": vars.containedResourcesTypes, "vars.selectList": vars.selectList}]' category="Contained"/>
 		<choice doc:name="Choice" doc:id="ecf9aedc-55db-4b9f-bca6-bbb53fe90d66" >
 			<when expression="#[(!isEmpty(vars.containedResourcesTypes) and !isEmpty(vars.selectList))]">
 				<foreach doc:name="For Each" doc:id="9670ba13-313d-4988-8b1d-c6e3eb7083c1" collection="#[vars.containedResourcesTypes]">

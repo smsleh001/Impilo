@@ -125,7 +125,7 @@
 		<dependency>
 			<groupId>${project.groupId}</groupId>
 			<artifactId>fhir-to-fhir-sync-processor</artifactId>
-			<version>1.0.15</version>
+			<version>1.0.16</version>
 			<classifier>raml</classifier>
 			<type>zip</type>
 		</dependency>
