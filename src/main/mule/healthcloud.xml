@@ -196,7 +196,7 @@ map ((item, index) -> {
 		</os:store>
 			</when>
 		</choice>
-		<logger level="DEBUG" doc:name="Logger" doc:id="400ee7e3-26f3-44cd-a6a4-fe9347d28f2b" message='#[{"vars.containedResourcesTypes": vars.containedResourcesTypes, "vars.selectList": vars.selectList}]' category="Contained"/>
+		<logger level="DEBUG" doc:name="Logger" doc:id="400ee7e3-26f3-44cd-a6a4-fe9347d28f2b" message='#[{"vars.resourceType": vars.resourceType, "vars.containedResourcesTypes": vars.containedResourcesTypes, "vars.selectList": vars.selectList}]' category="Contained"/>
 		<choice doc:name="Choice" doc:id="ecf9aedc-55db-4b9f-bca6-bbb53fe90d66" >
 			<when expression="#[(!isEmpty(vars.containedResourcesTypes) and !isEmpty(vars.selectList))]">
 				<foreach doc:name="For Each" doc:id="9670ba13-313d-4988-8b1d-c6e3eb7083c1" collection="#[vars.containedResourcesTypes]">

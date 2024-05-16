@@ -43,7 +43,7 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2024-05-01T00:00:00" 
+    fromDate: "2024-05-15T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40" 
   retries:
@@ -113,7 +113,7 @@ emr:
     Location:  
       location: "admin"
       blockSize: "50"    
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
 #      sequence: 
 #        - "type=Ward"

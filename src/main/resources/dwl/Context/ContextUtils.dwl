@@ -82,7 +82,7 @@ fun doIdentifiers(removeList, payload) = do {
 	var sourceSystemName = Mule::p('emr.sourceSystem')
     ---
     flatten(([] ++	
-    	if (payload.resourceType == "Organization")
+    	if (payload.resourceType == "Organization" or payload.resourceType == "Location")
     		[]
     	else 
     		[

@@ -43,7 +43,7 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2024-05-01T00:00:00" 
+    fromDate: "2024-05-15T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40" 
   retries:
@@ -57,9 +57,6 @@ process:
     - "Patient"
     - "Consent"
     - "Encounter"
-#  additional:
-#    Encounter:
-#    - "Condition"
   transform:
     Organization:  
       function: "transform"
@@ -87,8 +84,6 @@ process:
       - "Observation"
       - "Coverage"
       - "RelatedPerson"
-                   
-      
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
   sourceSystem: "impilo"
@@ -110,17 +105,13 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
       selectIdentifier: "id"
     Location:  
       location: "admin"
       blockSize: "50"    
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
-      sequence: 
-        - "type=Ward"
-        - "type=Room"
-        - "type=Bed"
     Practitioner:  
       location: "admin"
       blockSize: "200"
@@ -246,9 +237,9 @@ sfdc:
       blockSize: "75"
             
   administration:
-    host: "prod-s-api-sfdc-core-administration-v1" #"-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "prod-s-api-sfdc-core-administration-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "120000"
     idleTimeout: "60000"
@@ -258,9 +249,9 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     
   bundle:
-    host: "prod-s-api-sfdc-core-bundle-v1" #"dev-s-api-sfdc-core-bundle-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "prod-s-api-sfdc-core-bundle-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:

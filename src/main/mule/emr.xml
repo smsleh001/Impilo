@@ -25,7 +25,7 @@ output application/json
 				</ee:variables>
 			</ee:transform>
 		</foreach>
-		<set-payload value='#[output application/json&#10;---&#10;{&#10;    "resourceType": "Bundle",&#10;    "entry": vars.resultsList&#10;}]' doc:name="Set Payload as All Results" doc:id="c876b6f9-7cbd-4614-8f9b-903b4514ab8c" />
+		<set-payload value='#[output application/json&#10;import replaceAll from dw::core::Strings&#10;---&#10;read(&#10;	(replaceAll(&#10;		write(	{&#10;			    	"resourceType": "Bundle",&#10;			    	"entry": vars.resultsList&#10;				}, "application/json")&#10;	, "\\\"", ""))&#10;, "application/json")]' doc:name="Set Payload as All Results" doc:id="c876b6f9-7cbd-4614-8f9b-903b4514ab8c" />
 		<remove-variable doc:name="Remove resultsList" doc:id="ac58b7cf-bd72-4c1f-918c-752bd2d81756" variableName="resultsList"/>
 		<set-variable value="#[sizeOf(payload.entry default [])]" doc:name="Set Entry Count" doc:id="73ad9101-7c5f-4338-8906-5fd0b744f2e5" variableName="resourceCount"/>
 		<error-handler >

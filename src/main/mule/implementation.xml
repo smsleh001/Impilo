@@ -207,7 +207,7 @@ output application/json
 		</os:retrieve>
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
-				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="11557cab-be7f-4028-bb29-56fb3cb95f13" variableName="currentProcessed" />
@@ -262,4 +262,111 @@ output application/json
 		</anypoint-mq:publish>
 		</foreach>
 	</flow>
+	<flow name="implementation-healthcheck-emr" doc:id="80fc394c-de0b-4559-9db2-a7ed366ee0ea">
+        <logger level="INFO" doc:name="Logger start" doc:id="26761348-fe9e-4cd9-9c36-371f1827d549" message="--- Impilo HealthCheck Start ---" category="${hc.logger.package}" />
+        <until-successful maxRetries="3" doc:name="Until Successful" doc:id="24d70acc-1816-4efa-b8fe-d332bdca5034" millisBetweenRetries="3000">
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="d8038f05-2b4d-47bb-9108-6a46dc90c804" path="#['/Encounter?status=In-Progress,Finished&amp;last-updated=lt2024-05-16T00:00:00&amp;_count=1&amp;_getpageoffset=0&amp;last-updated=gt2024-05-14T10:00:00']" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
+		</http:request>
+		</until-successful>
+        <ee:transform doc:name="Transform Message" doc:id="fbd6571c-9d42-4fd4-bebf-06032c7a8c37">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "status": 200,
+  "message": "Action executed successfully: Impilo connection test success"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <logger level="INFO" doc:name="Logger end" doc:id="4694ec5e-66bd-4d9a-ac76-9226207bd587" message="--- Impilo HealthCheck End ---" category="${hc.logger.package}" />
+        <error-handler>
+            <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="364c6bb3-9235-4a66-af30-6f79759adad5">
+                <logger level="INFO" doc:name="Logger" doc:id="29a279ee-cdd3-4f86-9519-15f88b7da815" message="Healthcheck failed for Impilo" category="${hc.logger.package}" />
+                <ee:transform doc:name="Transform Message" doc:id="25b040a8-4850-4a83-9dfb-4e64543809c5">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: 500,
+  message: "Internal Server Error",
+  context: {
+    source: "LHCEndpointTest",
+    target: "Impilo"
+  },
+  errors: [
+    {
+      code: "12FA",
+      description: "This is a detail error",
+      detail: error.description
+    }
+  ]
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="implementation-healthcheck-queue" doc:id="96bc2501-76a7-4c66-803c-80a2663037f2">
+        <logger level="INFO" doc:name="Logger start" doc:id="615af906-3b58-4297-82f6-bf484f3be244" message="--- Impilo AnypointMQ HealthCheck Start ---" category="${hc.logger.package}" />
+        <anypoint-mq:consume doc:name="Consume" doc:id="d1a2d739-df1e-4951-b26e-7e53631af074" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeout="20000" pollingTime="0" />
+        <choice doc:name="Choice" doc:id="007d6570-fffb-40f6-b6cc-845d411f4a4e">
+            <when expression="#[!isEmpty(attributes.ackToken)]">
+                <anypoint-mq:nack doc:name="Nack" doc:id="5dfac5a9-f32b-4b6b-888c-8a21556dfef0" config-ref="Anypoint_MQ_Config" ackToken="#[attributes.ackToken]" />
+                <ee:transform doc:name="Transform Message" doc:id="37860bac-1409-409f-87c4-217571e06950">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status": 200,
+    "message": "Action executed successfully: Connection test success"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise>
+                <ee:transform doc:name="Transform Message" doc:id="c59f1ea8-34ed-4147-94b7-632141c8ab09">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status": 200,
+    "message": "Action executed successfully: Connection test success"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </otherwise>
+        </choice>
+        <logger level="INFO" doc:name="Logger end" doc:id="82dc595e-d77b-44d3-afdc-94a643a87a86" message="--- Impilo anypointMQ HealthCheck End ---" category="${hc.logger.package}" />
+        <error-handler>
+            <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="bb310902-983e-4a9b-be0e-0aeeeb7e3e81">
+                <logger level="INFO" doc:name="Logger" doc:id="e2f1e24d-8150-4465-bc10-36c782b469da" message="AnypointMQ Healthcheck failed for Impilo" category="${hc.logger.package}" />
+                <ee:transform doc:name="Transform Message" doc:id="a6ac6aab-46ad-44ee-9ceb-ebc21396fc6b">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: 500,
+  message: "Internal Server Error",
+  context: {
+    source: "LHCEndpointTest",
+    target: "Impilo anypointMQ queue"
+  },
+  errors: [
+    {
+      code: "12FA",
+      description: "This is a detail error",
+      detail: error.description
+    }
+  ]
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
 </mule>

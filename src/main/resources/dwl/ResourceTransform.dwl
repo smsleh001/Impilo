@@ -63,7 +63,23 @@ fun fix(op : "Location", resources, parentObjectList) = resources map (r) -> do 
 	var hospitalUnitIdentifier = (r.resource.identifier filter (f) -> f.system == "http://lifehealthcare.impilo.hospital-unit-id")[0] 
 	var identifiers = (r.resource.identifier filter (f) -> f.system != "http://lifehealthcare.impilo.hospital-unit-id") default []
 	---
-	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,null))++ {"identifier": identifiers} ) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf"))))
+	((r - "resource")) ++ ("resource": {} ++ partOf(r.resource, "http://lifehealthcare.impilo.hospital-unit-id", hospitalUnitIdentifier.value )  ++ (((managingOrganization(hospitalUnitIdentifier,isWard(r.resource)))
+		++
+        {
+            "identifier" : [
+                    {
+                        "system": "urn:custom:global:id",
+                        "value": "urn:location:global:" ++ r.resource.id,
+                        "use": "official"
+                    },
+                    {
+			            "use": "usual",
+			            "system": "urn:custom:sourcesystem:fhirid",
+			            "value": "urn:location:impilo:" ++ r.resource.id
+			        }
+                ]
+        }
+	) ++ ((r.resource - "identifier" - "managingOrganization" - "partOf" - "id"))))
 }
 
 fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) -> (r - "resource") 
@@ -407,11 +423,11 @@ fun createIdentifier(use,system, resourceId) = {
 	"value": resourceId
 } 
 
-fun managingOrganization(identifier, managingOrganization) = do {
-var manOrg = if(!isEmpty(managingOrganization)) managingOrganization else {}
-var merged = manOrg ++ {"managingOrganization": {
-	(if(!manOrg."type"?) { "type": identifier.system } else {}),
-	"reference": "urn:location:global:" ++ identifier.value 
+fun managingOrganization(identifier, isWard) = do {
+var id = "h_" ++ identifier.value
+var merged = {"managingOrganization": {
+	"type": "urn:custom:global:id",
+	"reference": "urn:organization:global:" ++ id
  }} 
 ---
  (merged groupBy $$) mapObject (($$): ($ pluck $))
@@ -430,13 +446,17 @@ fun batchJobItems(resourceType, total, blockSize, dateFrom, dateTo, location, qu
 		callLocation: location,
 		queryParameters: queryParameters
 }
+
 fun partOf(resource, system, value) = if(isWard(resource)) {
 	"partOf": {
-		"type": system,
-		"reference": value
+		"type": "urn:custom:global:id",
+		"reference": "urn:organization:global:h_" ++ value
 	} 
 } else if(resource.partOf?) {
-    "partOf" : resource.partOf
+    "partOf": {
+		"type": "urn:custom:global:id",
+		"reference": "urn:location:global:" ++ resource.partOf.reference
+	}
 } else {}
 
 fun isWard(resource) = resource.physicalType.coding[0].display == "Ward"

@@ -115,7 +115,7 @@ emr:
     Location:  
       location: "admin"
       blockSize: "50"    
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
       sequence: 
         - "type=Ward"

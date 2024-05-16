@@ -160,4 +160,10 @@ output application/json
         <flow-ref doc:name="implementation-move-messages" doc:id="494983d4-bd84-4e8d-a312-437555a0e5b7" name="implementation-move-messages" />
         <logger level="INFO" doc:name="Logger - End" doc:id="2d8c6102-86c9-40b4-8eb8-485390bdfec8" message="[GET] /queues/move : END" category="START/STOP" />
     </flow>
+    <flow name="get:\healthcheck\(systemName):fhir-to-fhir-sync-processor-config">
+		<flow-ref doc:name="implementation-healthcheck-emr" doc:id="c81a32d3-e81f-4d84-84aa-dfb4da804fc3" name="implementation-healthcheck-emr"/>
+    </flow>
+    <flow name="get:\healthcheck\(systemName)\queue:fhir-to-fhir-sync-processor-config">
+		<flow-ref doc:name="implementation-healthcheck-emr" doc:id="aba198c7-9b6b-4be3-8026-cc8bae74a9c1" name="implementation-healthcheck-queue"/>
+    </flow>
 </mule>
