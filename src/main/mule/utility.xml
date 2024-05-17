@@ -42,6 +42,7 @@ newProcess(vars.statusHistory,vars.'process.timestamp.from', vars.'process.times
 		</os:store>
 	</flow>
 	<flow name="utility-set-process-complete" doc:id="be4b66bc-d969-44e0-846b-007d5fe09c31" >
+		<logger level="DEBUG" doc:name="Logger" doc:id="b8d9e163-8ed0-4199-9f8a-464db8fc4e76" message='#["Process complete " ++ vars.resourceType]' category="Contained"/>
 		<os:retrieve doc:name="Retrieve Status" doc:id="ad95bf38-31ca-4e57-8078-9f6f2bf2ba4e" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0
 output application/json
@@ -109,6 +110,7 @@ addResource(vars.status,newResource(vars.resourceType, vars.status.dates.from, v
 		</os:store>
 	</flow>
 	<flow name="utility-update-resource-rows" doc:id="d7ad760a-20c0-4e34-b36f-00dcb0b40c2e" >
+		<logger level="DEBUG" doc:name="Logger" doc:id="a0a9c286-e276-473c-bfaf-aca33beef637" message='#["Update Rows " ++ vars.resourceType]' category="Contained"/>
 		<os:retrieve doc:name="Retrieve Status" doc:id="cfdc6a0f-fa0e-47d7-a587-f2ed3daba47c" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0
 output application/json
@@ -120,7 +122,7 @@ output application/json
 import updateResourceRows from dwl::Status
 output application/json
 ---
-updateResourceRows(vars.status, vars.resourceType,vars.currentProcessed + vars.currentSkipped, vars.currentProcessed,vars.currentSkipped)]]]></os:value>
+updateResourceRows(vars.status, vars.resourceType,vars.resourceCount, vars.currentProcessed,vars.currentSkipped)]]]></os:value>
 		</os:store>
 	</flow>
 	<flow name="utility-set-contained-values" doc:id="ec8ddca4-44e3-4ebb-a92d-8994508b1669" >
@@ -139,6 +141,7 @@ addContained(vars.status, vars.containedBy, vars.resourceType, vars.currentProce
 		</os:store>
 	</flow>
 	<flow name="utility-set-resource-complete" doc:id="0df53db0-0f3f-40c4-aff3-21b865668a3c">
+		<logger level="DEBUG" doc:name="Logger" doc:id="bd4a4bde-9ab1-44be-91b0-c86a659d9c74" message='#["Resource complete " ++ vars.resourceType]' category="Contained"/>
 		<os:retrieve doc:name="Retrieve Status" doc:id="763aa5b8-01cf-4ddf-9cba-2efd8dc802a9" key="status" objectStore="Processor_Object_Store" target="status">
 			<os:default-value><![CDATA[#[%dw 2.0
 output application/json

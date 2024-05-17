@@ -80,15 +80,21 @@ else
 
 fun doIdentifiers(removeList, payload) = do {
 	var sourceSystemName = Mule::p('emr.sourceSystem')
-    var remList = removeList //++ ['urn:custom:sourcesystem:fhirid','urn:custom:global:id' ]
     ---
-    flatten(([ globalIdentifier(payload),
-        {
-            "use": "usual",
-            "system": "urn:custom:sourcesystem:fhirid",
-            "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ payload.id
-        }
-    ] ) << ((payload.identifier filter ((ident) -> !isEmpty(getSystem(ident))) default []) distinctBy ((item, index) -> getSystem(item) ++ item.value)))
+    flatten(([] ++	
+    	if (payload.resourceType == "Organization" or payload.resourceType == "Location")
+    		[]
+    	else 
+    		[
+    			globalIdentifier(payload),
+	            {
+	                "use": "usual",
+	                "system": "urn:custom:sourcesystem:fhirid",
+	                "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ payload.id
+	            }
+	        ]
+        
+    ) << ((payload.identifier filter ((ident) -> !isEmpty(getSystem(ident))) default []) distinctBy ((item, index) -> getSystem(item) ++ item.value)))
 }
 
 fun replacePartOf(identifiersList, partOfBody) = do {

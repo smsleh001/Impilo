@@ -2,12 +2,16 @@
 fun filterResources(op : "Organization", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Location", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Practitioner", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "PractitionerRole", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Patient", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "RelatedPerson", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Encounter", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Observation", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Procedure", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 fun filterResources(op : "Condition", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Consent", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "InsurancePlan", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
+fun filterResources(op : "Coverage", resources,parameters) = if(!isEmpty(resources) or !isEmpty(parameters)) filterPayload(op,resources,parameters) else resources
 
 fun getIdentifierSystem(identifier) = if(!isEmpty(identifier.system)) 
     identifier.system 
@@ -48,7 +52,12 @@ fun removeResourcesWithInvalidIdentifiers(resourceType,resources) = ((resources 
 fun buildQueryParameters(resourceType, parameters) = do {
     var resource = (parameters.select filter (r) -> r.resource == resourceType)[0]
     ---
-    (resource.parameters map (v) -> v.parameter ++ "=" ++ v.value) joinBy "&"
+//    (resource.parameters filter ((param) -> !isEmpty(param.basedOn))
+//    	map (v) -> v.parameter ++ "=" ++ v.value
+//    ) joinBy "&"
+	(resource.parameters 
+    	map (v) -> v.parameter ++ "=" ++ (flatten([] << v.value) joinBy ",") 
+    ) joinBy "&"
 }
 
 fun filterList(uniqueFields, resourceSelect) =  uniqueFields map (v) -> {"name": v, "filters": (resourceSelect.filters filter (k) -> k.element == v) map (f) -> { "operator": f.operator, "value": f.value }}

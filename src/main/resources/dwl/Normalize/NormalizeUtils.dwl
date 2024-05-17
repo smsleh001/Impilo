@@ -34,7 +34,8 @@ fun doAddress(payload, singleAddress) = do {
             district: trim(v.district),
             state: trim(v.state),
             postalCode: trim(v.postalCode),
-            country: trim(v.country)
+            country: trim(v.country),
+            text: trim(v.text)
         } filterObject $ != null
     ) else(
         {
@@ -45,7 +46,8 @@ fun doAddress(payload, singleAddress) = do {
             district: trim(address.district),
             state: trim(address.state),
             postalCode: trim(address.postalCode),
-            country: trim(address.country)
+            country: trim(address.country),
+            text: trim(address.text)
         } filterObject $ != null
     )
 }

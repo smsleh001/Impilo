@@ -1,6 +1,7 @@
 mq:
   global:
     clientSecret: "![CM8E6VDkR9frYMR2ftl615rDJrcO1C15SxJYLA7xfZD5hXTs1e4OeA==]"
+    
 sfdc:
   keystore:
     password: "![XohG9h1O7XnvWo7FR4WD1Q==]"
@@ -22,3 +23,7 @@ sfdc:
     
   bundle:
     clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+
+emr:
+  admin:
+    clientSecret: "![HQg7pdt7jZ8LyEJu6CscQLxEiNlRFYYGjK5wlmAhAvFEt5Ztxf6KIRxbhHbDp2fZ]"

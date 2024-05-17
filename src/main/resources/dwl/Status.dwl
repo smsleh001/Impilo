@@ -9,7 +9,7 @@ var stsError = "Error"
 fun format(datetimeString) = datetimeString as String as DateTime
 
 fun getResource(processStatus, resourceType) = do {
-    (processStatus.resources filter ((rt) -> rt.resourceType == resourceType))[0]
+    (processStatus.resources filter ((rt) -> rt.resourceType == resourceType))[0] default {}
 }
 
 fun newProcess(history, dateFrom, dateTo, include, exclude) = do {
@@ -143,9 +143,9 @@ fun updateResourceRows(processStatus, resourceType, total, processed, skipped) =
 var resource = getResource(processStatus, resourceType)
 var newResource = (resource - "rows" - "contained") ++ {
         "rows": {
-        "total": (resource.rows.total default 0) + total as Number,
-        "processed": (resource.rows.processed default 0) + processed,
-        "skipped": (resource.rows.skipped default 0) + skipped,
+        "total": (total default 0) as Number, //(resource.rows.total default 0) + total as Number,
+        "processed": (resource.rows.processed default 0) + (processed default 0),
+        "skipped": (resource.rows.skipped default 0) + (skipped default 0),
         "blockSize": resource.rows.blockSize
     },
     "contained": resource.contained

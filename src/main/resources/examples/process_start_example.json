@@ -1,14 +1,31 @@
 {
     "date_from": "2020-01-31T00:00:00",
     "date_to": "2023-01-31T00:00:00",
-    "include": ["Patient","Encounter"],
+    "include": ["Organization","Location","Practitioner","PractitionerRole","Patient","Encounter","InsurancePlan","RelatedPerson","Consent"],
     "select": [
+        {
+            "resource": "Practitioner",
+            "parameters": [
+                {
+                    "parameter": "is-active",
+                    "value": "yes"
+                }
+            ]
+        },
         {
             "resource": "Patient",
             "parameters": [
                 {
-                    "parameter": "encounter",
-                    "value": "12345,12346,12347"
+                    "basedOn": "healthcloud-get-based-on-patient-list",
+                    "parameter": "identifier"
+                },
+                {
+                    "parameter": "identifier-type",
+                    "value": "IdNumber"
+                },
+                {
+                    "parameter": "identifier",
+                    "value": "4501210128081,0302240948083"
                 }
             ],
             "filters": [
@@ -23,11 +40,59 @@
             ]
         },
         {
+            "resource": "Consent",
+            "parameters": [
+                {
+                    "basedOn": "healthcloud-get-based-on-impilo-list",
+                    "parameter": "patient"
+                }
+            ]
+        },
+        {
             "resource": "Encounter",
-            "selections": [
+            "parameters": [
+                {
+                    "basedOn": "healthcloud-get-based-on-impilo-list",
+                    "parameter": "patient"
+                },
+                {
+                    "parameter": "patient",
+                    "value": "2673180,5687734,3761461"
+                },
+                {
+                    "parameter": "status",
+                    "value": "In-Progress,Finished"
+                }
+            ]
+        },
+        {
+            "resource": "Organization",
+            "parameters": [
+                {
+                    "parameter": "type",
+                    "value": "pay,prov,adm"
+                },
+                {
+                    "parameter": "accessOnly",
+                    "value": "no"
+                }
+            ]
+        },
+        {
+            "resource": "RelatedPerson",
+            "parameters": [
                 {
                     "parameter": "encounter",
-                    "value": "12345,12346,12347"
+                    "value": "410771820,600886660,600886658,600886657,410771813,600886655,600886654,600886653,600886650,600886649,600886647,600886646,600886645,600886642,600886641,600886640,600886637,600886636,600886635,600886633"
+                }
+            ]
+        },
+        {
+            "resource": "Location",
+            "parameters": [
+                {
+                    "parameter": "type",
+                    "value": "Ward,Room,Bed"
                 }
             ]
         }

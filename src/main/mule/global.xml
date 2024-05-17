@@ -1,82 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
-    <http:request-config name="HTTP_EMR_Admin_Request_configuration" doc:name="HTTP Admin Request configuration" doc:id="b552f292-c780-43c1-a82e-4c142fd36be0" basePath="${emr.admin.basePath}">
+<mule xmlns:oauth="http://www.mulesoft.org/schema/mule/oauth" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd
+http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oauth/current/mule-oauth.xsd">
+    <http:request-config name="HTTP_EMR_Admin_Request_configuration" doc:name="HTTP Admin Request configuration" doc:id="62253c18-7c0b-4209-84b1-140efaeca042" basePath="${emr.admin.basePath}">
         <http:request-connection host="${emr.admin.host}" port="${emr.admin.port}" protocol="${emr.admin.protocol}" connectionIdleTimeout="${emr.admin.responseTimeout}">
             <reconnection>
                 <reconnect frequency="${emr.admin.reconnection.frequency}" count="${emr.admin.reconnection.attempts}" />
             </reconnection>
-            <tls:context>
-                <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
-            </tls:context>
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.admin.username}" password="${emr.admin.password}" />
-            </http:authentication>
+			<http:authentication >
+				<oauth:client-credentials-grant-type clientId="${emr.admin.clientid}" clientSecret="${secure::emr.admin.clientSecret}" scopes="${emr.admin.scopes}" tokenUrl="${emr.admin.tokenUrl}">
+					<oauth:token-manager />
+				</oauth:client-credentials-grant-type>
+			</http:authentication>
         </http:request-connection>
-    </http:request-config>
-    <http:request-config name="HTTP_EMR_Medication_Request_configuration" doc:name="HTTP Medication Request configuration" doc:id="37e44196-f033-4221-97e2-b985644ff33d" basePath="${emr.medication.basePath}">
-        <http:request-connection host="${emr.medication.host}" port="${emr.medication.port}" protocol="${emr.medication.protocol}">
-            <reconnection>
-                <reconnect frequency="${emr.medication.reconnection.frequency}" count="${emr.admin.reconnection.frequency}" />
-            </reconnection>
-            <tls:context>
-                <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
-            </tls:context>
-            <!-- 
-            <http:proxy-config >
-				<http:proxy host="${proxy.host}" port="${proxy.port}"/>
-			</http:proxy-config>      
-			 -->
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.medication.username}" password="${emr.medication.password}" />
-            </http:authentication>
-        </http:request-connection>
-    </http:request-config>
-    <http:request-config name="HTTP_EMR_Diagnostic_Request_configuration" doc:name="HTTP Diagnostic Request configuration" doc:id="1199f0b6-930c-4164-9a51-88fe8060a211" basePath="${emr.diagnostic.basePath}">
-        <http:request-connection host="${emr.diagnostic.host}" port="${emr.diagnostic.port}" protocol="${emr.diagnostic.protocol}" connectionIdleTimeout="${emr.diagnostic.responseTimeout}">
-            <reconnection>
-                <reconnect frequency="${emr.diagnostic.reconnection.frequency}" count="${emr.diagnostic.reconnection.attempts}" />
-            </reconnection>
-            <tls:context>
-                <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
-            </tls:context>
-            <!-- 
-            <http:proxy-config >
-				<http:proxy host="${proxy.host}" port="${proxy.port}"/>
-			</http:proxy-config>         
-			 -->
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.diagnostic.username}" password="${emr.diagnostic.password}" />
-            </http:authentication>
-        </http:request-connection>
-    </http:request-config>
-    <http:request-config name="HTTP_EMR_Clinical_Request_configuration" doc:name="HTTP Clinical Request configuration" doc:id="572af0d1-44f3-4bba-9edc-a08baf1548c0" basePath="${emr.clinical.basePath}">
-        <http:request-connection host="${emr.clinical.host}" port="${emr.clinical.port}" protocol="${emr.clinical.protocol}" connectionIdleTimeout="${emr.clinical.responseTimeout}">
-            <reconnection>
-                <reconnect frequency="${emr.clinical.reconnection.frequency}" count="${emr.clinical.reconnection.attempts}" />
-            </reconnection>
-            <tls:context>
-                <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
-            </tls:context>
-            <!--             <http:proxy-config > -->
-            <!-- 				<http:proxy host="${proxy.host}" port="${proxy.port}"/> -->
-            <!-- 			</http:proxy-config>             -->
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.clinical.username}" password="${emr.clinical.password}" />
-            </http:authentication>
-        </http:request-connection>
-    </http:request-config>
-    <http:request-config name="HTTP_EMR_Workflow_Request_configuration" doc:name="HTTP Workflow Request configuration" doc:id="70a4e8e6-6508-4a7f-b017-7b418a65c89c" basePath="${emr.workflow.basePath}">
-        <http:request-connection host="${emr.workflow.host}" port="${emr.workflow.port}" protocol="${emr.workflow.protocol}" connectionIdleTimeout="${emr.workflow.responseTimeout}">
-            <reconnection>
-                <reconnect frequency="${emr.workflow.reconnection.frequency}" count="${emr.workflow.reconnection.attempts}" />
-            </reconnection>
-            <tls:context>
-                <tls:trust-store path="${emr.keystore.path}" password="${emr.keystore.password}" type="jks" insecure="true" />
-            </tls:context>
-            <http:authentication>
-                <http:ntlm-authentication username="${emr.workflow.username}" password="${emr.workflow.password}" />
-            </http:authentication>
-        </http:request-connection>
+		<http:default-headers >
+		</http:default-headers>
     </http:request-config>
     <configuration-properties doc:name="Configuration properties" doc:id="01bb12cc-f16d-4865-98fa-37c9c9d906e2" file="config\config-${mule.env}.yaml" />
     <http:request-config name="HTTP_HC_Admin_Request_configuration" doc:name="HTTP Request configuration" doc:id="64390887-e715-4427-8b58-9b9c00e2c825" basePath="${sfdc.administration.basepath}">
@@ -90,38 +27,6 @@
 			<http:default-header key="client_secret" value="${secure::sfdc.administration.clientSecret}" />
 		</http:default-headers>
     </http:request-config>
-    <http:request-config name="HTTP_HC_Clinical_Request_configuration" doc:name="HTTP Request configuration" doc:id="36071f86-372e-463e-819b-e1e31f86771a" basePath="${sfdc.clinical.basepath}">
-        <http:request-connection host="${sfdc.clinical.host}" port="${sfdc.clinical.port}" protocol="${sfdc.clinical.protocol}" connectionIdleTimeout="${sfdc.clinical.responseTimeout}">
-        </http:request-connection>
-		<http:default-headers >
-			<http:default-header key="client_id" value="${sfdc.administration.clientid}" />
-			<http:default-header key="client_secret" value=" ${secure::sfdc.administration.clientSecret}" />
-		</http:default-headers>
-    </http:request-config>
-    <http:request-config name="HTTP_HC_Medication_Request_configuration" doc:name="HTTP Request configuration" doc:id="fd01d6aa-feb9-4365-aae9-8c429f4ff0a6" basePath="${sfdc.medication.basepath}">
-        <http:request-connection host="${sfdc.medication.host}" port="${sfdc.medication.port}" protocol="${sfdc.medication.protocol}" connectionIdleTimeout="${sfdc.medication.responseTimeout}">
-        </http:request-connection>
-		<http:default-headers >
-			<http:default-header key="client_id" value="${sfdc.administration.clientid}" />
-			<http:default-header key="client_secret" value=" ${secure::sfdc.administration.clientSecret}" />
-		</http:default-headers>
-    </http:request-config>
-    <http:request-config name="HTTP_HC_Diagnostic_Request_configuration" doc:name="HTTP Request configuration" doc:id="ed2c8fb7-1010-48a4-a6e1-a38a85c3e7ba" basePath="${sfdc.diagnostic.basepath}">
-        <http:request-connection host="${sfdc.diagnostic.host}" port="${sfdc.diagnostic.port}" protocol="${sfdc.diagnostic.protocol}" connectionIdleTimeout="${sfdc.diagnostic.responseTimeout}">
-        </http:request-connection>
-		<http:default-headers >
-			<http:default-header key="client_id" value="${sfdc.administration.clientid}" />
-			<http:default-header key="client_secret" value=" ${secure::sfdc.administration.clientSecret}" />
-		</http:default-headers>
-    </http:request-config>
-    <http:request-config name="HTTP_HC_Workflow_Request_configuration" doc:name="HTTP Request configuration" doc:id="0975c9ee-62a1-4067-823c-0c7325a53be8" basePath="${sfdc.workflow.basepath}">
-        <http:request-connection host="${sfdc.workflow.host}" port="${sfdc.workflow.port}" protocol="${sfdc.workflow.protocol}" connectionIdleTimeout="${sfdc.workflow.responseTimeout}">
-        </http:request-connection>
-		<http:default-headers >
-			<http:default-header key="client_id" value="${sfdc.administration.clientid}" />
-			<http:default-header key="client_secret" value="${secure::sfdc.administration.clientSecret}" />
-		</http:default-headers>
-    </http:request-config>
     <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" basePath="${sfdc.bundle.basepath}" responseTimeout="${sfdc.bundle.responseTimeout}">
         <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" usePersistentConnections="false">
 			<reconnection >
@@ -129,12 +34,12 @@
 			</reconnection>
         </http:request-connection>
 		<http:default-headers >
-			<http:default-header key="client_id" value="${sfdc.administration.clientid}" />
-			<http:default-header key="client_secret" value="${secure::sfdc.administration.clientSecret}" />
+			<http:default-header key="client_id" value="${sfdc.bundle.clientid}" />
+			<http:default-header key="client_secret" value="${secure::sfdc.bundle.clientSecret}" />
 		</http:default-headers>
     </http:request-config>
     <global-property doc:name="Global Property" doc:id="aff2da3f-9f36-4327-80a2-c5a45571a35e" name="mule.env" value="local" />
-    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.15:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
+    <apikit:config name="fhir-to-fhir-sync-processor-config" api="resource::7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a:fhir-to-fhir-sync-processor:1.0.16:raml:zip:fhir-to-fhir-sync-processor.raml" outboundHeadersMapName="outboundHeadersMapName" httpStatusVarName="httpStatus" />
     <http:listener-config name="fhir-to-fhir-sync-processor-httpListenerConfig" doc:name="HTTP Listener config" doc:id="a57ec4d9-a474-4606-bd4d-04f7c860c318">
         <http:listener-connection host="${http.host}" port="${http.private.port}" />
     </http:listener-config>
@@ -152,4 +57,5 @@
     <tls:context name="SF_TLS_Context" doc:name="TLS Context" doc:id="e4c6b02f-cdfa-4b51-bc1a-588c886624ce">
         <tls:trust-store path="${sfdc.keystore.path}" password="${secure::sfdc.keystore.password}" type="jks" insecure="true" />
     </tls:context>
+    <configuration-properties doc:name="Configuration properties" doc:id="2cbf8980-c072-4867-88c9-fd3a136977aa" file="config\static-mappings.yaml" />
 </mule>
