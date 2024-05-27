@@ -153,8 +153,8 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
         "organization": {
             "reference": orgRef,
             "identifier": {
-                    "system": "urn:custom:sourcesystem:fhirid",
-                    "value": "urn:organization:impilo:"   ++ orgIdentifierValue
+                    "system": "urn:custom:global:id",
+                    "value": "urn:organization:global:"   ++ orgIdentifierValue
                 },
             "display": (if(!isEmpty(r.resource.text))
 		    		    	r.resource.text
