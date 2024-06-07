@@ -29,12 +29,12 @@ skipWrite: "false"
 
 mq:
   global:
-    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/db1a20cf-21c8-4b37-bbcc-3b4e5096437f"
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/bab84c73-1f17-4668-9d8c-7f67a9597039"
     clientId: "bf2b9d9b23ae4c77a0c5451e6ecb0e17"
-  queues:
-    bundle: "prod-impiloQueue"
   publishError:
     name: "prod-global-error-queue"
+  queues:
+    bundle: "prod-impiloQueue"
 
 schedule:
   disable: "true"
@@ -81,7 +81,7 @@ process:
 
   contains:   
     Encounter:    
-      - "Observation"
+#      - "Observation"
       - "Coverage"
       - "RelatedPerson"
 emr:

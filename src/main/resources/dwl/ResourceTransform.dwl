@@ -99,10 +99,12 @@ fun fix(op : "Practitioner", resources, parentObjectList) = resources map (r) ->
 
 fun fix(op : "Patient", resources, parentObjectList) = flatten(resources map (r) -> do {
     var zaId = createSouthAfricaId(r.resource, "http://lifehealthcare.impilo.south-african-id")
-    var identifiers = if(!isEmpty(zaId)) (r.resource.identifier default []) << zaId else (r.resource.identifier default [])
+    var passport = createPassport(r.resource, "http://lifehealthcare.impilo.passport")
+    var fixedIdentifiers = fixIdentifiers(r.resource)
+    var identifiers = if(!isEmpty(zaId)) (fixedIdentifiers default []) << zaId else if(!isEmpty(passport)) (fixedIdentifiers default []) << passport else (fixedIdentifiers default [])
 ---
-	[(r - "resource") ++ {"resource": 
-	({"identifier": (identifiers << createImpiloPatient(r.resource)) << createImpiloEntityId(r.resource) } 
+    [(r - "resource") ++ {"resource": 
+	({"identifier": (identifiers << createImpiloPatient(r.resource))} 
 		++ (addCommunication(r.resource) - "identifier")) - "extension"}]
 	++
 	buildPatientConsent(r.resource)
@@ -407,7 +409,7 @@ fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do 
 }
 
 fun createImpiloPatient(resource) = createIdentifier("usual","http://lifehealthcare.impilo.patient", resource.id)
-fun createImpiloEntityId(resource) = createIdentifier("usual","http://lifehealthcare.impilo.entity-id", resource.id)
+
 fun createSouthAfricaId(resource, idsystem) = do {
     var idNumber = (resource.identifier filter ((i) -> (i.system == idsystem) or (i.'type'.coding[0].system == idsystem)or (i.'type'.coding[0].code == 'SAID'))) default []
     ---
@@ -416,6 +418,22 @@ fun createSouthAfricaId(resource, idsystem) = do {
     else
         {}
 }
+
+fun createPassport(resource, idsystem) = do {
+    var idNumber = (resource.identifier filter ((i) -> (i.system == idsystem) or (i.'type'.coding[0].system == idsystem)or (i.'type'.coding[0].code == 'PPN'))) default []
+    ---
+    if(!isEmpty(idNumber))
+        createIdentifier("usual","urn:country:passport:id", "urn:undefined:passport:" ++ idNumber[0].value ++ "_" ++ resource.birthDate)
+    else
+        {}
+}
+
+fun fixIdentifiers(resource) = resource.identifier map ((i) -> 
+    if(i.'type'.coding[0].system == "http://lifehealthcare.impilo.passport")
+        i - "value" ++ {"value": i.value ++ "_" ++ resource.birthDate}
+    else 
+        i
+)
 
 fun createIdentifier(use,system, resourceId) = {
 	"use": use,
