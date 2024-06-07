@@ -1,5 +1,5 @@
 mq:
-  global:
+  global: 
     clientSecret: "![WDGcOX1qli/jef7+xJYIsS1+Tvxt7XbpcVuWV6MzBinjqsMDwK5SKw==]"
 sfdc:
   keystore:

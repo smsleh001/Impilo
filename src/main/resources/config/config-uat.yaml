@@ -84,7 +84,7 @@ process:
 
   contains:   
     Encounter:    
-      - "Observation"
+#      - "Observation"
       - "Coverage"
       - "RelatedPerson"
 emr:
