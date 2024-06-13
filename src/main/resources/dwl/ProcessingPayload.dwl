@@ -3,7 +3,7 @@ output application/json
 ---
 {
     "date_from":((if(isEmpty(payload)) [] else payload) filter ((item) -> item.status == "Complete"))[0].dates.to default (Mule::p('process.defaults.fromDate')),
-    "date_to": (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSS"},
+    "date_to": (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"},
     "include": Mule::p('process.defaults.include') splitBy ",",
     "select": [
         {
@@ -78,7 +78,7 @@ output application/json
             "parameters": [
                 {
                     "parameter": "type",
-                    "value": "Ward,Room,Bed"
+                    "value": "Theatre,Ward,Room,Bed"
                 }
             ]
         }

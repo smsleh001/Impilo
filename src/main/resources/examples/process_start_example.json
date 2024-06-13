@@ -92,7 +92,7 @@
             "parameters": [
                 {
                     "parameter": "type",
-                    "value": "Ward,Room,Bed"
+                    "value": "Theatre,Ward,Room,Bed"
                 }
             ]
         }

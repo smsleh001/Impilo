@@ -170,7 +170,11 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
-        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "location"
+        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "location" - "status"
+        // Status
+        ++ {
+        	"status": capitalize(r.resource.status) replace "-" with " "
+        }
         // Clean identifiers
         ++ {
             "identifier": r.resource.identifier map ((i) -> 
@@ -238,29 +242,33 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
     ++ buildProcedures(r.resource)
 ))
 
-fun fix(op : "RelatedPerson", resources, parentObjectList) = resources map (r) -> do {
+fun fix(op : "RelatedPerson", resources, parentObjectList) = flatten(resources map (r) -> do {
     var patientRef = "urn:patient:impilo:" ++ r.resource.patient.identifier.value
-    var relationshipName = (r.resource.relationship.text default "") ++ "-Patient"
----
-	{ "resource" : 
-		r.resource - "patient" - "relationship"
-		++
-		{
-	        "patient": {
-	            "reference": patientRef
-	        },
-            "relationship": {
-                "coding": [
-                    {
-                    "code": relationshipName,
-                    "userSelected": false
-                    }
-                ],
-                "text": relationshipName
-            }
-	    }
-	}
-}
+	---
+	r.resource.relationship map ((relationShip) -> 
+        if (!isEmpty(relationShip.text))
+	        { "resource" : 
+	            r.resource - "patient" - "relationship" - "id"
+	            ++
+	            {
+	                "id": r.resource.id ++ relationShip.text,
+	                "patient": {
+	                    "reference": patientRef
+	                },
+	                "relationship": {
+	                    "coding": [
+	                        {
+	                        "code": relationShip.text ++ "-Patient",
+	                        "userSelected": false
+	                        }
+	                    ],
+	                    "text": relationShip.text ++ "-Patient"
+	                }
+	            }
+	        }
+	    else null
+    )
+}) filter ((item, index) -> item !=null)
 
 fun fix(op : "Procedure", resources, parentObjectList) = resources
 
@@ -390,21 +398,24 @@ fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do 
             "beneficiary": {
                 "reference": "urn:patient:impilo:" ++ r.resource.beneficiary.identifier.value
             },
-            "dependent": r.resource.dependant,
-            "class": [
-                {
-                    "type": {
-                        "coding": [
-                            {
-                                "system": "http://lifehealthcare.impilo.option-id",
-                                "code": "Option Id"
-                            }
-                        ]
-                    },
-                    "value": "urn:insuranceplan:global:" ++ planId
-                }
-            ]
+            "dependent": r.resource.dependant
         }
+        ++
+        if (!isEmpty(planId)){
+	         "class": [
+	         	               {
+	                    "type": {
+	                        "coding": [
+	                            {
+	                                "system": "http://lifehealthcare.impilo.option-id",
+	                                "code": "Option Id"
+	                            }
+	                        ]
+	                    },
+	                    "value": "urn:insuranceplan:global:" ++ planId
+	                }
+	            ]
+	       } else {}
     }
 }
 
@@ -505,27 +516,22 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
             	"id": item.condition.identifier.value,
                 "category": [
                     {
-                    "coding": [
-                        {
-                        "system": "http://terminology.hl7.org/CodeSystem/condition-category",
-                        "code": "encounter-diagnosis",
-                        "display": "Encounter Diagnosis"
-                        },
-                        {
-                        "system": "http://snomed.info/sct",
-                        "code": "439401001",
-                        "display": "Diagnosis"
-                        }
-                    ]
+                    	"coding": [
+                        	{
+                        		"system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                        		"code": item.use.text replace /\s/ with "_",
+                        		"display": item.use.text
+                        	}
+                    	]
                     }
                 ],
                 "code": {
                     "coding": [
-                    {
-                        "system": item.extension[0].uri,
-                        "code": item.extension[0].valueCodeableConcept.text,
-                        "display": item.extension[0].valueCodeableConcept.coding[0].display
-                    }
+	                    {
+	                        "system": item.extension[0].uri,
+	                        "code": item.extension[0].valueCodeableConcept.text,
+	                        "display": item.extension[0].valueCodeableConcept.coding[0].display
+	                    }
                     ],
                     "text": item.extension[0].valueCodeableConcept.coding[0].display
                 },
@@ -549,16 +555,16 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
         { "resource":{
 	            "resourceType": "Procedure",
 	            "id": item.condition.identifier.value,
-	            "status": fhirObj.status,
+	            "status": capitalize(fhirObj.status),
 	            "category": {
 	                "coding": [
 	                    {
-	                        "system": "http://snomed.info/sct",
-	                        "code": "CAT12342",
-	                        "display": "Diagnostic procedure (procedure)"
+	                        "system": "http://terminology.hl7.org/CodeSystem/procedure-category",
+	                        "code": item.use.text replace /\s/ with "_",
+	                        "display": item.use.text
 	                    }
 	                ],
-	                "text": "Diagnostic procedure"
+	                "text": item.use.text
 	            },
 	            "code": {
 	                "coding": [

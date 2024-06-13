@@ -14,8 +14,8 @@ fun getResource(processStatus, resourceType) = do {
 
 fun newProcess(history, dateFrom, dateTo, include, exclude) = do {
     var lastDate = if(isEmpty(dateFrom)) (if(!isEmpty(history)) history[0].dates.to else Mule::p('process.defaults.fromDate')) else dateFrom
-    var startDate = (now() as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime      
-    var endDate = (now() as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
+    var startDate = ((now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"})      
+    var endDate = ((now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
     ---
     {         
         "status": stsRunning,
@@ -36,11 +36,11 @@ fun newProcess(history, dateFrom, dateTo, include, exclude) = do {
     } else {})}
 
 fun newResource(resourceType, dateFrom, dateTo, bundle, blockSize) = do {
-var fromDate = ((if(!isEmpty(dateFrom)) dateFrom else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime      
-var toDate = ((if(!isEmpty(dateTo)) dateTo else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var startDate = (now() as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime      
-var endDate = (now() as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var duration = (startDate as Number) - (endDate as Number)
+var fromDate = ((if(!isEmpty(dateFrom)) dateFrom else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})      
+var toDate = ((if(!isEmpty(dateTo)) dateTo else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var startDate = ((now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"})      
+var endDate = ((now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var duration = (startDate as DateTime as Number) - (endDate as DateTime as Number)
     ---
     {
         "resourceType": resourceType,    
@@ -88,9 +88,9 @@ fun addContained(processStatus, parentType, resourceType, processed, skipped, du
 fun combineResource (existingResource, newResource) = do {
 var dateStart = existingResource.duration.start
 var dateEnd = ""
-var startDate = ((if(!isEmpty(existingResource.duration.start)) newResource.duration.start else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime      
-var endDate = ((if(!isEmpty(newResource.duration.end)) newResource.duration.end else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var duration = ((startDate as Number) - (endDate as Number)) as Number
+var startDate = ((if(!isEmpty(existingResource.duration.start)) newResource.duration.start else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})      
+var endDate = ((if(!isEmpty(newResource.duration.end)) newResource.duration.end else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var duration = ((startDate as DateTime as Number) - (endDate as DateTime as Number)) as Number
     ---
     {
         "resourceType": newResource.resourceType,    
@@ -161,9 +161,9 @@ fun setProcessStatus(processStatus, status) = do {
 }
 
 fun setProcessEnd(processStatus) = do {
-var startDate = ((if(!isEmpty(processStatus.duration.start)) processStatus.duration.start else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var endDate = ((if(!isEmpty(processStatus.duration.end)) processStatus.duration.end else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var duration = (endDate as Number) - (startDate as Number)
+var startDate = ((if(!isEmpty(processStatus.duration.start)) processStatus.duration.start else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var endDate = ((if(!isEmpty(processStatus.duration.end)) processStatus.duration.end else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var duration = (endDate as DateTime as Number) - (startDate as DateTime as Number)
 ---
     {
         "status": processStatus.status,
@@ -183,9 +183,9 @@ var duration = (endDate as Number) - (startDate as Number)
 }
 
 fun setResourceEnd(resource) = do {
-var startDate = ((if(!isEmpty(resource.duration.start)) resource.duration.start else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var endDate = ((if(!isEmpty(resource.duration.end)) resource.duration.end else now()) as String {format: "yyyy-MM-dd'T'hh:mm:ss"}) as DateTime
-var duration = (endDate as Number) - (startDate as Number)
+var startDate = ((if(!isEmpty(resource.duration.start)) resource.duration.start else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var endDate = ((if(!isEmpty(resource.duration.end)) resource.duration.end else (now() >> "Africa/Johannesburg")) as String {format: "yyyy-MM-dd'T'HH:mm:ss"})
+var duration = (endDate as DateTime as Number) - (startDate as DateTime as Number)
 ---
     {
         "resourceType": resource.resourceType,    

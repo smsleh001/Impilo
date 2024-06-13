@@ -44,14 +44,15 @@ mq:
 
 schedule:
   disable: "true"
-  frequency: "15"
+  frequency: "30"
   startDelay: "0"
   
 process:
   defaults:
     fromDate: "2024-05-01T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
-    blockSize: "40" 
+    blockSize: "40"
+    timeout: "6"
   retries:
     read: "3"
     write: "3"

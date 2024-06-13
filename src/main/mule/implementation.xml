@@ -72,7 +72,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="052f5783-1108-4914-ba37-c666af7a7259" variableName="resourceType"/>
 			<flow-ref doc:name="utility-set-resource-start" doc:id="037a3918-4712-45e2-80c6-947e427776d1" name="utility-set-resource-start" />
 			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
-			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="59eb25b7-5b0c-4bba-9a5e-cca2c9fea25e" config-ref="VM_Recursive_Config" timeoutUnit="DAYS"/>
+			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="59eb25b7-5b0c-4bba-9a5e-cca2c9fea25e" config-ref="VM_Recursive_Config" timeoutUnit="HOURS" timeout="${process.defaults.timeout}"/>
 			<logger level="DEBUG" doc:name="Logger" doc:id="9dc365a8-5893-4364-9abf-39a10752ee11" message='#["Resource complete " ++ vars.resourceType]' category="Contained"/>
 		</foreach>
 		<flow-ref doc:name="utility-set-process-complete" doc:id="371fba6d-de60-4b22-9666-ae359d36d9be" name="utility-set-process-complete"/>
@@ -265,7 +265,7 @@ output application/json
 	<flow name="implementation-healthcheck-emr" doc:id="80fc394c-de0b-4559-9db2-a7ed366ee0ea">
         <logger level="INFO" doc:name="Logger start" doc:id="26761348-fe9e-4cd9-9c36-371f1827d549" message="--- Impilo HealthCheck Start ---" category="${hc.logger.package}" />
         <until-successful maxRetries="3" doc:name="Until Successful" doc:id="24d70acc-1816-4efa-b8fe-d332bdca5034" millisBetweenRetries="3000">
-			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="d8038f05-2b4d-47bb-9108-6a46dc90c804" path="#['/Encounter?status=In-Progress,Finished&amp;last-updated=lt2024-05-16T00:00:00&amp;_count=1&amp;_getpageoffset=0&amp;last-updated=gt2024-05-14T10:00:00']" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="d8038f05-2b4d-47bb-9108-6a46dc90c804" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2024-06-07T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2024-06-07T14:18:00']" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
 		</http:request>
 		</until-successful>
         <ee:transform doc:name="Transform Message" doc:id="fbd6571c-9d42-4fd4-bebf-06032c7a8c37">

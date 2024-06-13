@@ -38,14 +38,15 @@ mq:
 
 schedule:
   disable: "true"
-  frequency: "15"
+  frequency: "30"
   startDelay: "0"
   
 process:
   defaults:
-    fromDate: "2024-05-15T00:00:00" 
+    fromDate: "2024-06-13T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
-    blockSize: "40" 
+    blockSize: "40"
+    timeout: "6"
   retries:
     read: "3"
     write: "3"
@@ -108,8 +109,7 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
-      selectIdentifier: "id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
     Location:  
       location: "admin"
       blockSize: "50"    
@@ -245,7 +245,7 @@ sfdc:
       blockSize: "75"
             
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1" #-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "uat-s-api-sfdc-core-administration-v1"
     port: "8081"
     protocol: "HTTP"
     basepath: "/api"
@@ -257,7 +257,7 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
 
   bundle:
-    host: "uat-s-api-sfdc-core-bundle-v1" #-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    host: "uat-s-api-sfdc-core-bundle-v1"
     port: "8081"
     protocol: "HTTP"
     basepath: "/api"
