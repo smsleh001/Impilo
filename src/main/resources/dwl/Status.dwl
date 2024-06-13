@@ -6,7 +6,7 @@ var stsRunning = "Running"
 var stsComplete = "Complete"
 var stsStopped = "Stopped"
 var stsError = "Error"
-fun format(datetimeString) = datetimeString as String as DateTime
+fun format(datetimeString) = datetimeString as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
 
 fun getResource(processStatus, resourceType) = do {
     (processStatus.resources filter ((rt) -> rt.resourceType == resourceType))[0] default {}
