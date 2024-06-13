@@ -10,14 +10,14 @@
 	<!-- Project specific GAV -->
 	<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
 	<artifactId>p-api-fhir-healthcloud-sync</artifactId>
-	<version>1.0.0-SNAPSHOT</version>
+	<version>1.0.1-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 	<name>p-api-fhir-healthcloud-sync</name>
 
 	<!-- Project specific deployment properties -->
 	<properties>
 		<cloudhub.app.replicas>1</cloudhub.app.replicas>
-		<cloudhub.app.vcores>0.1</cloudhub.app.vcores>
+		<cloudhub.app.vcores>0.5</cloudhub.app.vcores>
 	</properties>
 
 	<!-- Required plugins for this project. Versions are managed by BOM -->
