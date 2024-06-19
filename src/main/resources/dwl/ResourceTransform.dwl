@@ -149,7 +149,14 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
     
     ("resource": {}
     ++
-    (r.resource - "identifier" - "organization")
+    (r.resource - "identifier" - "organization" - "period")
+    ++
+    {
+        "period": {
+            "start": r.resource.period.start,
+            "end": if((now() + |P99Y|) < r.resource.period.end) (now() + |P99Y|) else r.resource.period.end
+        }
+    }
     ++
     {
         "organization": {
