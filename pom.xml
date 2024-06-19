@@ -10,7 +10,7 @@
 	<!-- Project specific GAV -->
 	<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
 	<artifactId>p-api-fhir-healthcloud-sync</artifactId>
-	<version>1.0.1-SNAPSHOT</version>
+	<version>1.0.2-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 	<name>p-api-fhir-healthcloud-sync</name>
 
