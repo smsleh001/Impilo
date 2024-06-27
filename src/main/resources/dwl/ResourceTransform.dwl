@@ -372,7 +372,6 @@ fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources m
 })
 
 fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do {
-    var status = if(r.resource.status == "active") "Signed" else "Rejected" 
     var saID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
     var dob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
     var planId = (r.resource.extension filter ((item) -> item.valueIdentifier.system == "http://lifehealthcare.impilo.option-id"))[0].valueIdentifier.value
@@ -391,11 +390,24 @@ fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do 
                 }
             ],
             "identifier": [
+                (if (!isEmpty(saID))
+	                {
+	                    "system": "urn:custom:global:id",
+	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ saID,
+	                    "use": "official"
+	                }
+	            else 
+	            	{
+	                    "system": "urn:custom:global:id",
+	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ r.resource.beneficiary.identifier.value,
+	                    "use": "official"
+	                }
+                ),
                 {
-                    "system": "urn:custom:global:id",
-                    "value": "urn:coverage:global:" ++ r.resource.id,
-                    "use": "official"
-                },
+	                    "system": "urn:custom:sourcesystem:fhirid",
+	                    "value": "urn:coverage:impilo:" ++ r.resource.id,
+	                    "use": "usual"
+	            },
                 {
                     "system": "MembershipNumber",
                     "value": r.resource.subscriberID
