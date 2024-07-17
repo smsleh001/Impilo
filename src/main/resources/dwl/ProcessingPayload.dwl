@@ -26,16 +26,6 @@ output application/json
                     "parameter": "identifier-type",
                     "value": "IdNumber"
                 }
-            ],
-            "filters": [
-                {
-                    "element": "deceasedBoolean",
-                    "operator": "empty"
-                },
-                {
-                    "element": "deceasedDateTime",
-                    "operator": "empty"
-                }
             ]
         },
         {
