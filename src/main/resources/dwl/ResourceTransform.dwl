@@ -177,7 +177,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
-        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "location" - "status"
+        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status"
         // Status
         ++ {
         	"status": capitalize(r.resource.status) replace "-" with " "
