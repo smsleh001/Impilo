@@ -177,7 +177,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
-        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status"
+        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status" - "location"
         // Status
         ++ {
         	"status": capitalize(r.resource.status) replace "-" with " "
@@ -238,10 +238,24 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
         // serviceProvider from LAST location
         ++ {
             "serviceProvider": {
-                "reference": r.resource.location[-1].location.reference,
+                "reference": "urn:location:global:" ++ r.resource.location[-1].location.reference,
                 "type": "http://lifehealthcare.impilo.hospital-unit-resource-id"
             }
         }
+        ++ 
+        // location fixes
+        if (r.resource.location?)
+        { "location": 
+            r.resource.location map ((l) -> 
+                { "location": {
+                        "reference": "urn:location:global:" ++ l.location.reference,
+                        "type": l.location."type"
+                    }   
+                }
+                ++ l - "location"
+            )
+        }
+        else {"location" : null}
     }]
     // Add conditions
     ++ buildConditions(r.resource)
@@ -472,7 +486,7 @@ fun createIdentifier(use,system, resourceId) = {
 } 
 
 fun managingOrganization(identifier, isWard) = do {
-var id = "h_" ++ identifier.value
+var id = "h." ++ identifier.value
 var merged = {"managingOrganization": {
 	"type": "urn:custom:global:id",
 	"reference": "urn:organization:global:" ++ id
@@ -498,7 +512,7 @@ fun batchJobItems(resourceType, total, blockSize, dateFrom, dateTo, location, qu
 fun partOf(resource, system, value) = if(isWard(resource)) {
 	"partOf": {
 		"type": "urn:custom:global:id",
-		"reference": "urn:organization:global:h_" ++ value
+		"reference": "urn:organization:global:h." ++ value
 	} 
 } else if(resource.partOf?) {
     "partOf": {
