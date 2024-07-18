@@ -237,17 +237,17 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
         }
         // serviceProvider from LAST location
         ++
-        if (!isEmpty((r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code))
+        (if (!isEmpty((r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code))
         {
             "serviceProvider": {
                 "reference": "urn:location:global:" ++ (r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code,
                 "type": "http://lifehealthcare.impilo.hospital-unit-resource-id"
             }
         }
-        else {"serviceProvider" : null}
+        else {"serviceProvider" : null})
         ++ 
         // location fixes
-        if (r.resource.location?)
+        (if (r.resource.location?)
         { "location": 
             r.resource.location map ((l) -> 
                 { "location": {
@@ -259,7 +259,7 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
                 l - "location"
             )
         }
-        else {"location" : null}
+        else {"location" : null})
     }]
     // Add conditions
     ++ buildConditions(r.resource)
