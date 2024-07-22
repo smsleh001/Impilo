@@ -20,6 +20,9 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
     var globalId = if ((inType == "Administrator") or (inType == "Payer"))
                 "urn:" ++ lower(resType) ++ ":global:" ++ (r.resource.identifier filter ((item) -> item.system == "http://lifehealthcare.impilo.fund-id"))[0].value
              else "urn:organization:global:" ++ r.resource.id
+    var iMedsSId = if (inType == "Healthcare Provider")
+                "urn:organization:imedssid:" ++ upper((r.resource.identifier filter ((item) -> item.system == "http://lifehealthcare.impilo.imedssid"))[0].value)
+             else null
     ---
     { "resource" :
         {
@@ -51,7 +54,14 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
 			            "use": "usual",
 			            "system": "urn:custom:sourcesystem:fhirid",
 			            "value": "urn:organization:impilo:" ++ r.resource.id
-			        }
+			        },
+                    if(!isEmpty(iMedsSId))
+                    {
+			            "use": "usual",
+			            "system": "urn:custom:sourcesystem:fhirid",
+			            "value": iMedsSId
+			        } 
+                    else null 
                 ]
         }
         ++
@@ -240,8 +250,8 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
         (if (!isEmpty((r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code))
         {
             "serviceProvider": {
-                "reference": "urn:location:global:" ++ (r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code,
-                "type": "http://lifehealthcare.impilo.hospital-unit-resource-id"
+                "reference": "urn:organization:imedssid:" ++ (r.resource.location[0].physicalType.coding default [] filter ((coding) -> coding.display == "Hospital"))[0].code,
+                "type": "http://lifehealthcare.impilo.imedssid"
             }
         }
         else {"serviceProvider" : null})
