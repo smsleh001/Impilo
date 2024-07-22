@@ -58,7 +58,7 @@ fun fix(op : "Organization", resources, parentObjectList) = resources map (r) ->
                     if(!isEmpty(iMedsSId))
                     {
 			            "use": "usual",
-			            "system": "urn:custom:sourcesystem:fhirid",
+			            "system": "http://lifehealthcare.impilo.imedssid",
 			            "value": iMedsSId
 			        } 
                     else null 
