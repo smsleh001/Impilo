@@ -43,8 +43,8 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2024-06-13T00:00:00" 
-    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    fromDate: "2024-08-30T00:00:00"
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Encounter"
     blockSize: "40" 
     timeout: "6"
   retries:

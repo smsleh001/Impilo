@@ -676,13 +676,14 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
         }
     ) distinctBy $..code
 }
+
 fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map (r) -> do {
     var consentType =   if ((r.uri) contains("receive-marketing"))
                             "Marketing"
                         else if ((r.uri) contains("receive-reminders"))
                             "Reminders"
                         else "Other"
-    var status = if(r.valueBinary == "true") "Signed" else "Rejected" 
+    var status = if(r.valueBinary == true) "Signed" else "Rejected" 
     ---
         { "resource" :  {
             "resourceType" : "Consent",
