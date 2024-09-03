@@ -16,7 +16,7 @@ fun doPhones(payload) = if(payload.telecom?)(
     (payload - "telecom") ++ {"telecom": (payload.telecom filter (t) -> !isEmpty(t.value)) map (v) -> {
         "system": v.system,
         "value": v.value,
-        "use": if(isEmpty(v.use)) "other" else v.use
+        "use": if(isEmpty(v.use)) "home" else v.use
     }})
 else  payload
 

@@ -561,17 +561,15 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
         { "resource":{
                 "resourceType": "Condition",
             	"id": item.condition.identifier.value,
-                "category": [
-                    {
-                    	"coding": [
+                "category": [{
+                    	"coding": conditions filter ((c) -> c.condition.display == item.condition.display) map ((i) ->  
                         	{
                         		"system": "http://terminology.hl7.org/CodeSystem/condition-category",
-                        		"code": item.use.text replace /\s/ with "_",
-                        		"display": item.use.text
+                        		"code": i.use.text replace /\s/ with "_",
+                        		"display": i.use.text
                         	}
-                    	]
-                    }
-                ],
+                        )
+                }],
                 "code": {
                     "coding": [
 	                    {
@@ -591,7 +589,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
                 "recordedDate": fhirObj.period.start
             }
         }
-    )
+    ) distinctBy $..code 
 }
 
 fun buildProcedures(fhirObj) = do {
@@ -603,16 +601,15 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
 	            "resourceType": "Procedure",
 	            "id": item.condition.identifier.value,
 	            "status": capitalize(fhirObj.status),
-	            "category": {
-	                "coding": [
-	                    {
-	                        "system": "http://terminology.hl7.org/CodeSystem/procedure-category",
-	                        "code": item.use.text replace /\s/ with "_",
-	                        "display": item.use.text
-	                    }
-	                ],
-	                "text": item.use.text
-	            },
+                "category": [{
+                    	"coding": procedures filter ((p) -> p.condition.display == item.condition.display) map ((i) ->  
+                        	{
+                        		"system": "http://terminology.hl7.org/CodeSystem/procedure-category",
+                        		"code": i.use.text replace /\s/ with "_",
+                        		"display": i.use.text
+                        	}
+                        )
+                }],
 	            "code": {
 	                "coding": [
 	                    {
@@ -677,7 +674,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
 //	            )
 	        }
         }
-    )
+    ) distinctBy $..code
 }
 
 fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map (r) -> do {
@@ -686,7 +683,7 @@ fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map 
                         else if ((r.uri) contains("receive-reminders"))
                             "Reminders"
                         else "Other"
-    var status = if(r.valueBinary == "true") "Signed" else "Rejected" 
+    var status = if(r.valueBinary == true) "Signed" else "Rejected" 
     ---
         { "resource" :  {
             "resourceType" : "Consent",
