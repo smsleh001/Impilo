@@ -13,7 +13,7 @@ fun fixResourceAddresses (payload) = fixResourceAddresses(payload,false)
 fun fixResourceAddresses (payload, singleAddress) = payload - "address" ++ if(payload.address != null)({"address": doAddress(payload, singleAddress)}) else {}
 
 fun doPhones(payload) = if(payload.telecom?)(
-    (payload - "telecom") ++ {"telecom": (payload.telecom filter (t) -> !isEmpty(t.value)) map (v) -> {
+    (payload - "telecom") ++ {"telecom": ((payload.telecom filter ((item) -> (if((lower(item.system)) == "phone") ((item.value replace " " with "") matches  /^(?:\+27|0|27)[1-8][0-9]{8}$/) else true))) filter (t) -> !isEmpty(t.value)) map (v) -> {
         "system": v.system,
         "value": v.value,
         "use": if(isEmpty(v.use)) "home" else v.use
