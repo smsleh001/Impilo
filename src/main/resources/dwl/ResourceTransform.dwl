@@ -153,7 +153,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 		    		    r.resource.text
 		    	    else "Practice Nr. - " ++ orgIdentifierValue
 		    ),
-		    "telecom": r.resource.telecom filter ((item) -> (if((lower(item.system)) == "phone") ((item.value replace " " with "") matches  /^(?:\+27|0|27)[1-8][0-9]{8}$/) else true))
+		    "telecom": r.resource.telecom
 		  }
     }),
     
