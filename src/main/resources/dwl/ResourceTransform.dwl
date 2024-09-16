@@ -601,7 +601,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
 	            "resourceType": "Procedure",
 	            "id": item.condition.identifier.value,
 	            "status": capitalize(fhirObj.status),
-                "category": [{
+                "category": {
                     	"coding": procedures filter ((p) -> p.condition.display == item.condition.display) map ((i) ->  
                         	{
                         		"system": "http://terminology.hl7.org/CodeSystem/procedure-category",
@@ -609,7 +609,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
                         		"display": i.use.text
                         	}
                         )
-                }],
+                },
 	            "code": {
 	                "coding": [
 	                    {
