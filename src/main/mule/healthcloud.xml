@@ -51,6 +51,33 @@ flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifier
 			</on-error-propagate>
 		</error-handler>
 	</flow>
+	<flow name="Coverage-Ids" doc:id="cb82c26c-7ffb-4d5c-adff-1197dbc1a2eb">
+		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="9bf32ecc-8174-4484-8fe2-c0228080f227" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
+			<http:request method="GET" doc:name="Patient List from Admin API" doc:id="3c50ac24-8c5b-4192-bff9-1d2353d2c1c8" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search" responseTimeout="${sfdc.administration.responseTimeout}">
+				<http:body ><![CDATA[#[{
+  "basedOn": "healthcloud-get-based-on-patient-list",
+  "parameter": "identifier"
+}]]]></http:body>
+				<http:headers><![CDATA[#[output application/java
+---
+{
+	"Content-Type" : "application/json+fhir"
+}]]]></http:headers>
+				<http:query-params><![CDATA[#[output application/java
+---
+{
+	"parentTypeRecordTypes" : "Account:Patient"
+}]]]></http:query-params>
+			</http:request>
+		</until-successful>
+		<set-variable value='#[%dw 2.0&#10;output application/json&#10;fun getIdNumbers(payload) = (payload.entry.resource filter (f) -&gt; f.code.text == "Account") map (v) -&gt; &#10;do {&#10;var idValue = ((v.identifiers filter (fi) -&gt; fi.sourceSystem == "urn:custom:global:id") default [])[0].idValue&#10;var identityArray = idValue splitBy (":")&#10;---&#10;    {&#10;        name: v.name,&#10;        id: v.id,&#10;        idValue: idValue,&#10;        identityNumber: identityArray[-1]&#10;    }&#10;}&#10;---&#10;payload.entry..*resource[?($.code.text == "Account:Patient")].identifiers map(v) -&gt;{&#10;	idValues: v.idValue&#10;}.idValues]' doc:name="CoverageIds" doc:id="dee58903-eeb9-4a09-a374-dc8f36a528a0" variableName="coverageIds"/>
+		<set-payload value="#[vars.impiloPayload]" doc:name="Set Payload" doc:id="954c2d6a-211a-40f1-9e91-6a4eb51361d7" />
+		<error-handler>
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="778e3989-4b05-4bd4-8f3d-eb52920d20d3">
+				<flow-ref doc:name="utility-set-process-error" doc:id="81e36a0a-e69f-4dff-ac8a-2b3bd097b3a0" name="utility-set-process-error" />
+			</on-error-propagate>
+		</error-handler>
+	</flow>
 	<flow name="healthcloud-get-based-on-impilo-list" doc:id="e1af9793-2ccd-4cba-98c8-65e3d04745db" >
 		<until-successful maxRetries="${sfdc.administration.reconnection.attempts}" doc:name="Until Successful" doc:id="cddbe476-6720-49d3-bf88-628ba3b10602" millisBetweenRetries="${sfdc.administration.reconnection.frequency}">
 			<http:request method="GET" doc:name="Patient List from Admin API" doc:id="e0b75190-9934-4154-a7ff-0a16cdbfe0a9" config-ref="HTTP_HC_Admin_Request_configuration" path="/Identifier/_search" responseTimeout="${sfdc.administration.responseTimeout}">

@@ -400,8 +400,8 @@ fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources m
 })
 
 fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do {
-    var saID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
-    var dob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
+    var policyHolderID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
+    var policyHolderDob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
     var planId = (r.resource.extension filter ((item) -> item.valueIdentifier.system == "http://lifehealthcare.impilo.option-id"))[0].valueIdentifier.value
     ---
     {
@@ -409,8 +409,12 @@ fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do 
         {
             "resourceType": "Coverage",
             "id": r.resource.id,
+            "subscriberID": r.resource.subscriberID,
+            "beneficiary": r.resource.beneficiary.identifier.value,
+            "resourceId": r.resource.id,
+            "membershipNumber": r.resource.subscriberID,
             "policyHolder": {
-                    "reference": getPatientReference(saID, null, null, dob)
+                    "reference": getPatientReference(policyHolderID, null, null, policyHolderDob)
             },
             "payor": [
                 {   "reference" : "urn:organization:impilo:" ++ r.resource.payor[0].identifier.value,
@@ -418,19 +422,11 @@ fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do 
                 }
             ],
             "identifier": [
-                (if (!isEmpty(saID))
-	                {
+                {
 	                    "system": "urn:custom:global:id",
-	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ saID,
+	                    "value": "urn:coverage:global:",
 	                    "use": "official"
-	                }
-	            else 
-	            	{
-	                    "system": "urn:custom:global:id",
-	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ r.resource.beneficiary.identifier.value,
-	                    "use": "official"
-	                }
-                ),
+	            },
                 {
 	                    "system": "urn:custom:sourcesystem:fhirid",
 	                    "value": "urn:coverage:impilo:" ++ r.resource.id,
@@ -710,3 +706,55 @@ fun buildPatientConsent(fhirObj) = if(fhirObj.extension?) fhirObj.extension map 
             }]
         }}
 } else {}
+
+
+fun coverageUpdate(entryBundle, coverageIds) = entryBundle map(item) -> do  {
+	var identifier = (coverageIds filter ((idListItem) -> idListItem contains item.beneficiary))[0]
+	---
+	
+	{
+		(
+			if(!isEmpty(item.subscriberID) and !isEmpty(identifier)){
+						"identifier":[
+			        {
+				        "system": "urn:custom:global:id",
+				        "value": "urn:coverage:global:" ++ item.subscriberID ++ "_" ++ substring(((identifier[?((substring($,0,19)) == "urn:patient:global:")])[0]),19,1000),
+				        "use": "official"
+				    },
+			        {
+			            "system": "urn:custom:sourcesystem:fhirid",
+			            "value": "urn:coverage:impilo:" ++ item.resourceId,
+			            "use": "usual"
+			        },
+			        {
+			            "system": "MembershipNumber",
+			            "value": item.membershipNumber
+			        }
+			    ]
+			}else {}
+				
+		),
+	    "resourceType": item.resourceType,
+	    "id": item.id,
+	    (
+	        if(!isEmpty(item.policyHolder))
+	            "policyHolder": item.policyHolder
+	        else
+	            {}
+	    ),
+	    (
+	        if(!isEmpty(item.payor))
+	            "payor": item.payor
+	        else
+	            {}
+	    ),
+	    "status": item.status,
+	    "beneficiary": item.beneficiary,
+	    (
+	        if(!isEmpty(item.class))
+	            "class": item.class
+	        else
+	            {}
+	    )
+	}
+}

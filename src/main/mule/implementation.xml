@@ -208,6 +208,15 @@ output application/json
 		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
 			<when expression="#[vars.resourceCount &gt; 0]">
 				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+				<choice doc:name="Choice" doc:id="7dc9f57c-fc8b-4cab-95a8-92053d2e1d9d">
+					<when expression='#[vars.resourceType == "Coverage"]'>
+						<set-variable value="#[payload]" doc:name="Transformed Impilo Payload" doc:id="957c4c6b-6347-4167-9065-6de4a9d74e6a" variableName="impiloPayload" />
+						<flow-ref doc:name="Coverage-Ids" doc:id="37e3354a-e597-4182-9b50-3b93a7b091a8" name="Coverage-Ids" />
+						<logger level="INFO" doc:name="Logger" doc:id="5ff4a5d0-ca7e-4d37-ad80-9dde61334ef7" />
+						<set-payload value='#[%dw 2.0&#10;import coverageUpdate from dwl::ResourceTransform&#10;output application/json&#10;---&#10;(coverageUpdate(payload,vars.coverageIds)) filter ((item) -&gt; item.identifier != null)]' doc:name="Set Payload" doc:id="1e253e52-33af-41bd-8d00-f60f5b9eba0b" />
+					</when>
+				</choice>
+				<logger level="INFO" doc:name="Logger" doc:id="a822c38f-5b36-40b0-b323-5bf51a4640db" />
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
 						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="11557cab-be7f-4028-bb29-56fb3cb95f13" variableName="currentProcessed" />

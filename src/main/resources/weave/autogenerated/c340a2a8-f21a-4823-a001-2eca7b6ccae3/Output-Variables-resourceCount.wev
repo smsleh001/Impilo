@@ -1,4 +1,0 @@
-%dw 2.0
-
-type auto_c340a2a8_f21a_4823_a001_2eca7b6ccae3_Output_Variables_resourceCount = Any
-
