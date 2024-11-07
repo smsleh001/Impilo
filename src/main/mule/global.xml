@@ -2,12 +2,12 @@
 <mule xmlns:oauth="http://www.mulesoft.org/schema/mule/oauth" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd
 http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oauth/current/mule-oauth.xsd">
     <http:request-config name="HTTP_EMR_Admin_Request_configuration" doc:name="HTTP Admin Request configuration" doc:id="62253c18-7c0b-4209-84b1-140efaeca042" basePath="${emr.admin.basePath}">
-        <http:request-connection host="${emr.admin.host}" port="${emr.admin.port}" protocol="${emr.admin.protocol}" connectionIdleTimeout="${emr.admin.responseTimeout}" tlsContext="SF_TLS_Context">
+        <http:request-connection host="${emr.admin.host}" port="${emr.admin.port}" protocol="${emr.admin.protocol}" connectionIdleTimeout="${emr.admin.responseTimeout}">
             <reconnection>
                 <reconnect frequency="${emr.admin.reconnection.frequency}" count="${emr.admin.reconnection.attempts}" />
             </reconnection>
 			<http:authentication >
-				<oauth:client-credentials-grant-type clientId="${emr.admin.clientid}" clientSecret="${secure::emr.admin.clientSecret}" scopes="${emr.admin.scopes}" tokenUrl="${emr.admin.tokenUrl}" tlsContext="SF_TLS_Context">
+				<oauth:client-credentials-grant-type clientId="${emr.admin.clientid}" clientSecret="${secure::emr.admin.clientSecret}" scopes="${emr.admin.scopes}" tokenUrl="${emr.admin.tokenUrl}">
 					<oauth:token-manager />
 				</oauth:client-credentials-grant-type>
 			</http:authentication>
@@ -17,7 +17,7 @@ http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oa
     </http:request-config>
     <configuration-properties doc:name="Configuration properties" doc:id="01bb12cc-f16d-4865-98fa-37c9c9d906e2" file="config\config-${mule.env}.yaml" />
     <http:request-config name="HTTP_HC_Admin_Request_configuration" doc:name="HTTP Request configuration" doc:id="64390887-e715-4427-8b58-9b9c00e2c825" basePath="${sfdc.administration.basepath}">
-        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" usePersistentConnections="false" tlsContext="SF_TLS_Context">
+        <http:request-connection host="${sfdc.administration.host}" port="${sfdc.administration.port}" protocol="${sfdc.administration.protocol}" connectionIdleTimeout="${sfdc.administration.responseTimeout}" usePersistentConnections="false">
 			<reconnection >
 				<reconnect-forever />
 			</reconnection>
@@ -28,7 +28,7 @@ http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oa
 		</http:default-headers>
     </http:request-config>
     <http:request-config name="HTTP_HC_Bundle_Request_configuration" doc:name="HTTP Request configuration" doc:id="6a7bcae1-8576-473f-a98a-05850dd7610a" basePath="${sfdc.bundle.basepath}" responseTimeout="${sfdc.bundle.responseTimeout}">
-        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" usePersistentConnections="false" tlsContext="SF_TLS_Context">
+        <http:request-connection host="${sfdc.bundle.host}" port="${sfdc.bundle.port}" protocol="${sfdc.bundle.protocol}" usePersistentConnections="false">
 			<reconnection >
 				<reconnect-forever />
 			</reconnection>
