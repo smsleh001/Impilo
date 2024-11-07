@@ -464,7 +464,7 @@ fun fix(op : "Coverage", resources, parentObjectList, idList) = resources map (r
 	            ]
 	       } else {}
     }
-} 
+}
 
 fun createImpiloPatient(resource) = createIdentifier("usual","http://lifehealthcare.impilo.patient", resource.id)
 

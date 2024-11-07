@@ -111,16 +111,17 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
+      selectIdentifier: "id"
     Location:  
       location: "admin"
       blockSize: "50"    
       globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
-#      sequence: 
-#        - "type=Ward"
-#        - "type=Room"
-#        - "type=Bed"
+      sequence: 
+        - "type=Ward"
+        - "type=Room"
+        - "type=Bed"
     Practitioner:  
       location: "admin"
       blockSize: "200"
@@ -202,8 +203,6 @@ emr:
     domain: "lhc"
     username: "mutesoftnonpro"
     password: "1Health@1234"
-
-
     
 
 sfdc:
