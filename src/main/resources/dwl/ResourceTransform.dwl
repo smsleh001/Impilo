@@ -187,7 +187,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
-        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status" - "location"
+        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status" - "location" - "serviceProvider"
         // Status
         ++ {
         	"status": capitalize(r.resource.status) replace "-" with " "
@@ -358,7 +358,7 @@ fun fix(op : "Consent", resources, parentObjectList) = resources map (r) -> do {
 
 fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources map (r) -> do {
     [{"resource":
-    ((r.resource - "ownedBy" - "administeredBy")) ++
+    ((r.resource - "ownedBy" - "administeredBy" - "status")) ++
         { 
             "ownedBy": {
                 "reference": "urn:organization:impilo:" ++ r.resource.ownedBy.reference,
@@ -560,7 +560,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     conditions map ((item) -> 
         { "resource":{
                 "resourceType": "Condition",
-            	"id": item.condition.identifier.value ++ "_" ++ fhirObj.id,
+            	"id": item.extension[0].valueCodeableConcept.text ++ fhirObj.id,
                 "category": [{
                     	"coding": conditions filter ((c) -> c.condition.display == item.condition.display) map ((i) ->  
                         	{
@@ -599,7 +599,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     procedures map ((item) -> 
         { "resource":{
 	            "resourceType": "Procedure",
-	            "id": item.condition.identifier.value ++ "_" ++ fhirObj.id,
+	            "id": item.extension[0].valueCodeableConcept.text ++ fhirObj.id,
 	            "status": capitalize(fhirObj.status),
                 "category": {
                     	"coding": procedures filter ((p) -> p.condition.display == item.condition.display) map ((i) ->  
