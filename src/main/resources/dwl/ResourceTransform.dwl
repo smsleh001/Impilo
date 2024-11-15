@@ -199,24 +199,33 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
             )
         }
         // Add class system
-        ++ {
-            "class" : (r.resource.class ++ {"system": "http://lifehealthcare.impilo.encounter-class"})
-        }
+        ++ 
+        (
+        	if(!isEmpty(r.resource.class)){
+	            "class" : (r.resource.class ++ {"system": "http://lifehealthcare.impilo.encounter-class"})
+	        }
+	        else {"class": null}
+        )
+        
         // Add type
-        ++ {
-            "type": [
-                {
-                    "coding": [
-                    {
-                        "system": "http://lifehealthcare.impilo.encounter-type",
-                        "code": r.resource.class.code,
-                        "display": r.resource.class.display
-                    }
-                    ],
-                    "text": r.resource.class.display
-                }
-            ],
-        }
+        ++
+        (
+        	if(!isEmpty(r.resource.class)){
+	            "type": [
+	                {
+	                    "coding": [
+	                    {
+	                        "system": "http://lifehealthcare.impilo.encounter-type",
+	                        "code": r.resource.class.code,
+	                        "display": r.resource.class.display
+	                    }
+	                    ],
+	                    "text": r.resource.class.display
+	                }
+	            ],
+	        }
+	        else {"type": null}
+        )
         //subject identifier to reference
         ++ {
             "subject": {
@@ -560,7 +569,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     conditions map ((item) -> 
         { "resource":{
                 "resourceType": "Condition",
-            	"id": item.extension[0].valueCodeableConcept.text ++ fhirObj.id,
+	            "id": item.extension[0].valueCodeableConcept.text ++ "_" ++ fhirObj.id,
                 "category": [{
                     	"coding": conditions filter ((c) -> c.condition.display == item.condition.display) map ((i) ->  
                         	{
@@ -599,7 +608,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     procedures map ((item) -> 
         { "resource":{
 	            "resourceType": "Procedure",
-	            "id": item.extension[0].valueCodeableConcept.text ++ fhirObj.id,
+	            "id": item.extension[0].valueCodeableConcept.text ++ "_" ++ fhirObj.id,
 	            "status": capitalize(fhirObj.status),
                 "category": {
                     	"coding": procedures filter ((p) -> p.condition.display == item.condition.display) map ((i) ->  

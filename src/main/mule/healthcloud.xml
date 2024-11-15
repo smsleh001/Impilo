@@ -138,7 +138,7 @@ var identityArray = idValue splitBy (":")
 				<ee:set-payload ><![CDATA[%dw 2.0
 output application/json
 ---
-payload]]></ee:set-payload>
+payload ]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
 		<try doc:name="Try" doc:id="7b465fda-f23f-4f13-bd75-016a9de8f5d8" >

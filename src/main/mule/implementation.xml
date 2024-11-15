@@ -159,6 +159,7 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 					</ee:message>
 				</ee:transform>
 				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="5e71fd7c-f01c-4a5f-9f12-a5a7c7cc5066" />
+				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;&#10;if(payload.resourceType == "Condition" or payload.resourceType == "Procedure")&#10;	payload - "id"&#10;else &#10;	payload]' doc:name="Set Payload" doc:id="6df724e3-2427-4550-8ecc-d6f66b1031f5" />
 			</when>
 		</choice>
 	</flow>
@@ -213,7 +214,7 @@ output application/json
 						<flow-ref doc:name="Coverage-Ids" doc:id="37e3354a-e597-4182-9b50-3b93a7b091a8" name="Coverage-Ids" />
 					</when>
 				</choice>
-				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
+				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
 				<logger level="INFO" doc:name="Logger" doc:id="a822c38f-5b36-40b0-b323-5bf51a4640db" />
 				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
 					<when expression="#[!isEmpty(payload)]">
