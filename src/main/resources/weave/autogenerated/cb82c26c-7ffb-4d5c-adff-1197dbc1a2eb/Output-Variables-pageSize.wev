@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_cb82c26c_7ffb_4d5c_adff_1197dbc1a2eb_Output_Variables_pageSize = Any
+

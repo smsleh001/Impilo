@@ -187,7 +187,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (r) -> (
     [{
     "resource":
-        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status" - "location"
+        r.resource - "class"  - "subject" - "participant" - "identifier" - "diagnosis" - "status" - "location" - "serviceProvider"
         // Status
         ++ {
         	"status": capitalize(r.resource.status) replace "-" with " "
@@ -199,24 +199,33 @@ fun fix(op : "Encounter", resources, parentObjectList) = flatten(resources map (
             )
         }
         // Add class system
-        ++ {
-            "class" : (r.resource.class ++ {"system": "http://lifehealthcare.impilo.encounter-class"})
-        }
+        ++ 
+        (
+        	if(!isEmpty(r.resource.class)){
+	            "class" : (r.resource.class ++ {"system": "http://lifehealthcare.impilo.encounter-class"})
+	        }
+	        else {"class": null}
+        )
+        
         // Add type
-        ++ {
-            "type": [
-                {
-                    "coding": [
-                    {
-                        "system": "http://lifehealthcare.impilo.encounter-type",
-                        "code": r.resource.class.code,
-                        "display": r.resource.class.display
-                    }
-                    ],
-                    "text": r.resource.class.display
-                }
-            ],
-        }
+        ++
+        (
+        	if(!isEmpty(r.resource.class)){
+	            "type": [
+	                {
+	                    "coding": [
+	                    {
+	                        "system": "http://lifehealthcare.impilo.encounter-type",
+	                        "code": r.resource.class.code,
+	                        "display": r.resource.class.display
+	                    }
+	                    ],
+	                    "text": r.resource.class.display
+	                }
+	            ],
+	        }
+	        else {"type": null}
+        )
         //subject identifier to reference
         ++ {
             "subject": {
@@ -358,7 +367,7 @@ fun fix(op : "Consent", resources, parentObjectList) = resources map (r) -> do {
 
 fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources map (r) -> do {
     [{"resource":
-    ((r.resource - "ownedBy" - "administeredBy")) ++
+    ((r.resource - "ownedBy" - "administeredBy" - "status")) ++
         { 
             "ownedBy": {
                 "reference": "urn:organization:impilo:" ++ r.resource.ownedBy.reference,
@@ -399,52 +408,52 @@ fun fix(op : "InsurancePlan", resources, parentObjectList) = flatten(resources m
     }
 })
 
-fun fix(op : "Coverage", resources, parentObjectList) = resources map (r) -> do {
-    var saID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
-    var dob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
+fun fix(op : "Coverage", resources, parentObjectList, idList) = resources map (r) -> do {
+	
+	var identifier = (idList filter ((idListItem) -> idListItem contains r.resource.beneficiary.identifier.value))[0]
+    var policyHolderID = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.coverage.member.south-african-id"))[0].valueIdentifier.value
+    var policyHolderDob = (r.resource.policyHolder.extension filter ((item) -> item.uri == "http://lifehealthcare.impilo.member.member.date-of-birth"))[0].valueDate
     var planId = (r.resource.extension filter ((item) -> item.valueIdentifier.system == "http://lifehealthcare.impilo.option-id"))[0].valueIdentifier.value
     ---
     {
         "resource":
         {
             "resourceType": "Coverage",
+            (
+				if(!isEmpty(r.resource.subscriberID) and !isEmpty(identifier)){
+						"identifier":[
+				        {
+					        "system": "urn:custom:global:id",
+					        "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ substring(((identifier[?((substring($,0,19)) == "urn:patient:global:")])[0]),19,1000),
+					        "use": "official"
+					    },
+				        {
+				            "system": "urn:custom:sourcesystem:fhirid",
+				            "value": "urn:coverage:impilo:" ++ r.resource.id,
+				            "use": "usual"
+				        },
+				        {
+				            "system": "MembershipNumber",
+				            "value": r.resource.subscriberID
+				        }
+				    ]
+				}else {}
+					
+			),
+            "status": r.resource.status,
+            "beneficiary": {
+                "reference": "urn:patient:impilo:" ++ r.resource.beneficiary.identifier.value
+            },
             "id": r.resource.id,
+            
             "policyHolder": {
-                    "reference": getPatientReference(saID, null, null, dob)
+                    "reference": getPatientReference(policyHolderID, null, null, policyHolderDob)
             },
             "payor": [
                 {   "reference" : "urn:organization:impilo:" ++ r.resource.payor[0].identifier.value,
                     "display": r.resource.payor[0].display
                 }
             ],
-            "identifier": [
-                (if (!isEmpty(saID))
-	                {
-	                    "system": "urn:custom:global:id",
-	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ saID,
-	                    "use": "official"
-	                }
-	            else 
-	            	{
-	                    "system": "urn:custom:global:id",
-	                    "value": "urn:coverage:global:" ++ r.resource.subscriberID ++ "_" ++ r.resource.beneficiary.identifier.value,
-	                    "use": "official"
-	                }
-                ),
-                {
-	                    "system": "urn:custom:sourcesystem:fhirid",
-	                    "value": "urn:coverage:impilo:" ++ r.resource.id,
-	                    "use": "usual"
-	            },
-                {
-                    "system": "MembershipNumber",
-                    "value": r.resource.subscriberID
-                }
-            ],
-            "status": r.resource.status,
-            "beneficiary": {
-                "reference": "urn:patient:impilo:" ++ r.resource.beneficiary.identifier.value
-            },
             "dependent": r.resource.dependant
         }
         ++
@@ -560,7 +569,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     conditions map ((item) -> 
         { "resource":{
                 "resourceType": "Condition",
-            	"id": item.condition.identifier.value,
+	            "id": item.extension[0].valueCodeableConcept.text ++ "_" ++ fhirObj.id,
                 "category": [{
                     	"coding": conditions filter ((c) -> c.condition.display == item.condition.display) map ((i) ->  
                         	{
@@ -599,7 +608,7 @@ var conditions = fhirObj.diagnosis filter ((item) -> item.condition.identifier.s
     procedures map ((item) -> 
         { "resource":{
 	            "resourceType": "Procedure",
-	            "id": item.condition.identifier.value,
+	            "id": item.extension[0].valueCodeableConcept.text ++ "_" ++ fhirObj.id,
 	            "status": capitalize(fhirObj.status),
                 "category": {
                     	"coding": procedures filter ((p) -> p.condition.display == item.condition.display) map ((i) ->  
