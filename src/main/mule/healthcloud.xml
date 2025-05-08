@@ -21,7 +21,9 @@ http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/cu
 			<http:query-params><![CDATA[#[output application/java
 ---
 {
-	"parentTypeRecordTypes" : "Account:Patient"
+	"parentTypeRecordTypes" : "Account:Patient",
+	"carePlanFilter": Mule::p('sfdc.administration.identifierCarePlanFilter'),
+	"careProgramFilter": Mule::p('sfdc.administration.identifierCareProgramFilter')
 }]]]></http:query-params>
 			</http:request>
 		</until-successful>
@@ -66,7 +68,9 @@ flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifier
 				<http:query-params><![CDATA[#[output application/java
 ---
 {
-	"parentTypeRecordTypes" : "Account:Patient"
+	"parentTypeRecordTypes" : "Account:Patient",
+	"carePlanFilter": Mule::p('sfdc.administration.identifierCarePlanFilter'),
+	"careProgramFilter": Mule::p('sfdc.administration.identifierCareProgramFilter')
 }]]]></http:query-params>
 			</http:request>
 		</until-successful>
@@ -89,7 +93,9 @@ flatten(payload.entry..*resource[?($.code.text == "Account:Patient")].identifier
 			<http:query-params><![CDATA[#[output application/java
 ---
 {
-	"parentTypeRecordTypes" : "Account:Patient"
+	"parentTypeRecordTypes" : "Account:Patient",
+	"carePlanFilter": Mule::p('sfdc.administration.identifierCarePlanFilter'),
+	"careProgramFilter": Mule::p('sfdc.administration.identifierCareProgramFilter')
 }]]]></http:query-params>
 			</http:request>
 		</until-successful>
