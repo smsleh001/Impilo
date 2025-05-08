@@ -125,7 +125,7 @@ output application/json
         <logger level="INFO" doc:name="Logger - End" doc:id="bdfecc28-9e26-4175-8665-c2e98738a0fd" message="[GET] /source/status : END" category="START/STOP" />
     </flow>
     <flow name="post:\$sync:application\json:fhir-to-fhir-sync-processor-config">
-        <logger level="INFO" doc:name="Logger - Start" doc:id="db6cc99a-de60-4dc9-8397-2b12bf09f5c1" message="[POST] /sync : START" category="START/STOP" />
+		<logger level="INFO" doc:name="Logger - Start" doc:id="db6cc99a-de60-4dc9-8397-2b12bf09f5c1" message="[POST] /sync : START" category="START/STOP" />
         <flow-ref doc:name="implementation-sync-process" doc:id="f31d4115-3e79-4a78-a8ed-fdfa9e374322" name="implementation-sync-process" />
         <logger level="INFO" doc:name="Logger - End" doc:id="30b1df1b-2afa-4c50-9b9d-e822ba58d7b7" message="[POST] /sync : END" category="START/STOP" />
     </flow>

@@ -263,6 +263,9 @@ sfdc:
       frequency: "2000"
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+    identifierCarePlanFilter: "true"
+    identifierCareProgramFilter: "Renal"
+    
 
   clinical:
     host: "dev-s-api-sfdc-core-clinical-v1"
