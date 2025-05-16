@@ -37,13 +37,13 @@ mq:
     name: "uat-global-error-queue"
 
 schedule:
-  disable: "true"
+  disable: "false"
   frequency: "30"
   startDelay: "0"
   
 process:
   defaults:
-    fromDate: "2024-06-13T00:00:00" 
+    fromDate: "2025-05-15T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40"
     timeout: "6"

@@ -43,7 +43,7 @@ mq:
     name: "dev-global-error-queue"
 
 schedule:
-  disable: "true"
+  disable: "false"
   frequency: "30"
   startDelay: "0"
   
