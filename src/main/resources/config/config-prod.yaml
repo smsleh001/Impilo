@@ -37,7 +37,7 @@ mq:
     bundle: "prod-impiloQueue"
 
 schedule:
-  disable: "true"
+  disable: "false"
   frequency: "30"
   startDelay: "0"
   

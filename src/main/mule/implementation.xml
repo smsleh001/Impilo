@@ -31,6 +31,7 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 		<choice doc:name="Choice" doc:id="8478ed48-0e03-46f7-832b-4c09369c7774" >
 			<when expression="#[Mule::p('schedule.disable') == &quot;false&quot;]">
 				<flow-ref doc:name="utility-get-status-history" doc:id="e2cfa322-358d-4fdc-80c8-2b2f48ea1cd8" name="utility-get-status-history" />
+				<flow-ref doc:name="utility-get-status" doc:id="39e95aef-aab6-4861-a2f5-9d02d967bf32" name="utility-get-status" target="status"/>
 				<ee:transform doc:name="Build Payload" doc:id="608af313-ece7-48ca-a696-c9d7c469b597">
 			<ee:message>
 						<ee:set-payload resource="dwl/ProcessingPayload.dwl" />
