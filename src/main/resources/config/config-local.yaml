@@ -37,14 +37,14 @@ mq:
     name: "uat-global-error-queue"
 
 schedule:
-  disable: "true"
+  disable: "false"
   frequency: "30"
   startDelay: "0"
   
 process:
   defaults:
-    fromDate: "2024-06-08T00:00:00" 
-    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Encounter"
+    fromDate: "2025-05-15T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40"
     timeout: "6"
   retries:
@@ -88,8 +88,6 @@ process:
 #      - "Observation"
       - "Coverage"
       - "RelatedPerson"
-                   
-      
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
   sourceSystem: "impilo"
@@ -111,17 +109,16 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
-      selectIdentifier: "id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
     Location:  
       location: "admin"
       blockSize: "50"    
       globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
-      sequence: 
-        - "type=Ward"
-        - "type=Room"
-        - "type=Bed"
+#      sequence: 
+#        - "type=Ward"
+#        - "type=Room"
+#        - "type=Bed"
     Practitioner:  
       location: "admin"
       blockSize: "200"
@@ -248,9 +245,9 @@ sfdc:
       blockSize: "75"
             
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-administration-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "120000"
     idleTimeout: "60000"
@@ -259,12 +256,12 @@ sfdc:
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     identifierCarePlanFilter: "true"
-    identifierCareProgramFilter: "Renal"
+    identifierCareProgramFilter: "Renal,Maternity"
 
   bundle:
-    host: "uat-s-api-sfdc-core-bundle-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-bundle-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:

@@ -249,7 +249,7 @@ sfdc:
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     identifierCarePlanFilter: "true"
-    identifierCareProgramFilter: "Renal"
+    identifierCareProgramFilter: "Renal,Maternity"
     
   bundle:
     host: "prod-s-api-sfdc-core-bundle-v1"
