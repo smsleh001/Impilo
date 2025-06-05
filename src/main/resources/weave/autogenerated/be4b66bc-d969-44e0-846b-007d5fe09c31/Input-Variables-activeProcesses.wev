@@ -1,4 +1,0 @@
-%dw 2.0
-
-type auto_be4b66bc_d969_44e0_846b_007d5fe09c31_Input_Variables_activeProcesses = Array<Nothing>
-

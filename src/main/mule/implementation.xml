@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:batch="http://www.mulesoft.org/schema/mule/batch"
-	xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:batch="http://www.mulesoft.org/schema/mule/batch"
+	xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
 http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
-http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
 	<vm:config name="VM_Recursive_Config" doc:name="VM Config" doc:id="67937e67-fa75-4c58-a869-f711181076f9">
 		<vm:queues >
 			<vm:queue queueName="resourceRead"/>
@@ -19,9 +20,9 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			<vm:queue queueName="resourceQueryNext" />
 		</vm:queues>
 	</vm:config>
-	<flow name="implementation-source-status" doc:id="03055851-ec5c-4720-9352-3798b9068f90" >
+	<sub-flow name="implementation-source-status" doc:id="bf5aaa1d-8e49-4e8e-9b25-41de888011c4">
 		<logger level="INFO" doc:name="Log [501: Not Implemented]" doc:id="b04c6816-02ca-4080-9f39-c9076052096e" message="501: Not Implemented" category="Implementation" />
-	</flow>
+	</sub-flow>
 	<flow name="implementation-scheduler" doc:id="9d0aecb8-9108-4a8a-aa51-68616e52b259" >
 		<scheduler doc:name="Scheduler" doc:id="7b445983-4809-4ef2-b12f-b002edb2b680" disallowConcurrentExecution="true" >
 			<scheduling-strategy >
@@ -38,7 +39,14 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			</ee:message>
 		</ee:transform>
 				<logger level="DEBUG" doc:name="Log scheduled payload" doc:id="43c8e70b-c340-4431-806f-04d541318ab6" message="Scheduled payload -- #[payload]" category="${hc.logger.package}" />
-				<flow-ref doc:name="implementation-sync-process" doc:id="3fa61b2d-eb0d-441e-a853-6f7c97023ebc" name="implementation-sync-process" />
+				<try doc:name="Try" doc:id="78e351fa-07f5-4422-8b25-3a5cd7bacc62" >
+					<flow-ref doc:name="implementation-sync-process" doc:id="3fa61b2d-eb0d-441e-a853-6f7c97023ebc" name="implementation-sync-process" />
+					<error-handler >
+						<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="cad3a980-c933-469b-8688-69dd44c22f2c" >
+							<flow-ref doc:name="utility-set-process-error" doc:id="9836c1ee-6691-4609-8e4d-020cacf0f0f5" name="utility-set-process-error" />
+						</on-error-propagate>
+					</error-handler>
+				</try>
 			</when>
 			<otherwise >
 				<logger level="DEBUG" doc:name="Log schedule disabled" doc:id="d0cd09a1-e1ee-4ef5-ad6d-ebe07d11facd" message="Schedule disabled" category="${hc.logger.package}"/>
@@ -50,107 +58,104 @@ http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/m
 			</on-error-continue>
 		</error-handler>
 	</flow>
-	<flow name="implementation-input-selections" doc:id="2645e85e-1167-467e-9cd2-848200f658f9" >
-		<set-variable value="#[%dw 2.0&#10;output application/json &#10;fun getSelectOnList(payload) = (payload.select map (o) -&gt; {&#10;    resourceType: o.resource,&#10;    parameters: o.parameters filter (fi) -&gt; !isEmpty(fi.basedOn)&#10;}) filter (f) -&gt; !isEmpty(f.parameters)&#10;---&#10;getSelectOnList(vars.inputParameters)]" doc:name="Selectable Parameters" doc:id="67937e67-fa75-4c58-a869-f711181076f9" variableName="selectableParameters"/>
-		<foreach doc:name="For Each Selectable Parameter" doc:id="fc0edcc4-167e-4c1d-9f30-61d1a72a7b8c" collection="#[vars.selectableParameters]">
-			<set-variable value="#[payload.resourceType]" doc:name="Set Selectable Resource" doc:id="b4a6b943-8f04-406e-9c4e-c25ea1781dd4" variableName="selectableResource" />
-			<foreach doc:name="For Each Parameters" doc:id="e9efa830-4553-4b1c-85f4-c71bdbd3ff48" collection="#[payload.parameters]">
-				<set-variable value="#[payload]" doc:name="Set BasedOn Payload" doc:id="65ecd355-da1b-4b8e-892f-e16ec97af4a5" variableName="basedOn"/>
-				<flow-ref doc:name="Selection flow" doc:id="47306fed-258e-4990-ab76-1fae98243a27" name="#[payload.basedOn]" target="values" />
-				<set-variable value='#[%dw 2.0&#10;output application/json &#10;fun otherResources(selections, resource) = selections filter (fi) -&gt; fi.resource != resource&#10;fun basedOnResources(parameters, resource, basedOnObj, values) = do {&#10;    var resourceSelect = parameters.select[?($.resource == resource)][0]&#10;    var notBased = resourceSelect.parameters filter (fi) -&gt; fi.basedOn == fi.basedOnObj.basedOn&#10;    var based = {&#10;        basedOn: basedOnObj.basedOn,&#10;        parameter: basedOnObj.parameter,&#10;        value: values  &#10;    }&#10;    ---&#10;    (resourceSelect - "parameters") ++ {"parameters": notBased &lt;&lt; based}&#10;}&#10;fun addValues(parameters, resource, basedOnObj, values) = (parameters - "select") ++ {"select": otherResources(parameters.select,resource) &lt;&lt; basedOnResources(parameters, resource, basedOnObj, values)}&#10;---&#10;addValues(vars.inputParameters,vars.selectableResource, vars.basedOn, vars.values)]' doc:name="Add selected input parameters" doc:id="2cd1b99f-7d98-4b08-a56b-1985d2c4aa7c" variableName="inputParameters" />
+	<sub-flow name="implementation-input-selections" doc:id="c46ee1d6-fb13-4122-a3a0-7153e382eb0e">
+		<set-variable value="#[%dw 2.0&#10;output application/json &#10;fun getSelectOnList(payload) = (payload.select map (o) -&gt; {&#10;    resourceType: o.resource,&#10;    parameters: o.parameters filter (fi) -&gt; !isEmpty(fi.basedOn)&#10;}) filter (f) -&gt; !isEmpty(f.parameters)&#10;---&#10;getSelectOnList(vars.inputParameters)]" doc:name="Selectable Parameters" doc:id="8855dbf0-ba3b-43d4-b4d4-5ddbca060e58" variableName="selectableParameters" />
+		<foreach doc:name="For Each Selectable Parameter" doc:id="a4b61d18-d2b8-4bf3-8f4f-b1b2272bcf21" collection="#[vars.selectableParameters]" >
+			<set-variable value="#[payload.resourceType]" doc:name="Set Selectable Resource" doc:id="9ed04316-979f-47ee-b4df-32671270aa46" variableName="selectableResource" />
+			<foreach doc:name="For Each Parameters" doc:id="542bfc63-4a32-4265-af6b-82cb402dfe2f" collection="#[payload.parameters]" >
+				<set-variable value="#[payload]" doc:name="Set BasedOn Payload" doc:id="7d8a6a46-ef3a-43e7-a4e8-1fa01bfb67b5" variableName="basedOn" />
+				<flow-ref doc:name="Selection flow" doc:id="168644c7-5c17-485a-ac8d-26911db9abb2" name="#[payload.basedOn]" target="values" />
+				<set-variable value='#[%dw 2.0&#10;output application/json &#10;fun otherResources(selections, resource) = selections filter (fi) -&gt; fi.resource != resource&#10;fun basedOnResources(parameters, resource, basedOnObj, values) = do {&#10;    var resourceSelect = parameters.select[?($.resource == resource)][0]&#10;    var notBased = resourceSelect.parameters filter (fi) -&gt; fi.basedOn == fi.basedOnObj.basedOn&#10;    var based = {&#10;        basedOn: basedOnObj.basedOn,&#10;        parameter: basedOnObj.parameter,&#10;        value: values  &#10;    }&#10;    ---&#10;    (resourceSelect - "parameters") ++ {"parameters": notBased &lt;&lt; based}&#10;}&#10;fun addValues(parameters, resource, basedOnObj, values) = (parameters - "select") ++ {"select": otherResources(parameters.select,resource) &lt;&lt; basedOnResources(parameters, resource, basedOnObj, values)}&#10;---&#10;addValues(vars.inputParameters,vars.selectableResource, vars.basedOn, vars.values)]' doc:name="Add selected input parameters" doc:id="9535e95a-10ba-4972-b74b-c20ff85bb604" variableName="inputParameters" />
 			</foreach>
 		</foreach>
-		<set-payload value="#[vars.inputParameters]" doc:name="Set Payload" doc:id="ae5a8d64-e159-4680-b5f4-aba6129fd727" />
-	</flow>
-	<flow name="implementation-sync-process" doc:id="6f66cc1d-2920-4bca-ac70-88a78376fc97" >
-		<set-variable value="#[payload]" doc:name="Set Input Body" doc:id="40f29e8b-1afb-4b6c-a5a1-c87403bad71f" variableName="inputParameters"/>
-		<flow-ref doc:name="implementation-input-selections" doc:id="2e095654-aa6c-440a-b80c-d8f961db4b56" name="implementation-input-selections"/>
-		<set-variable value="#[payload.date_from]" doc:name="Set From Date" doc:id="ea4d33da-b821-4b13-a367-a3ab6846af41" variableName="process.timestamp.from"/>
-		<set-variable value="#[payload.date_to]" doc:name="Set To Date" doc:id="ecdaf0f7-7530-42ab-a544-8761e20c4563" variableName="process.timestamp.to"/>
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var seq = Mule::p('process.sequence') splitBy (',')&#10;---&#10;if(payload.include? and !isEmpty(payload.include))&#10;	payload.include&#10;else if(payload.exclude? and !isEmpty(payload.exclude))&#10;	seq filter (f) -&gt; (!payload.exclude contains f)&#10;else&#10;	seq]" doc:name="Set Processing Sequence" doc:id="f287efbd-3dca-430e-8332-f9af6f556e9f" variableName="processSequence" />
-		<flow-ref doc:name="utility-set-process-start" doc:id="30f32ea4-727c-4060-9c71-aee4f7dd0316" name="utility-set-process-start"/>
-		<foreach doc:name="For Each Item in Sequence" doc:id="13fea52d-fc0e-457a-9cd1-844f9887e134" collection="#[vars.processSequence]">
-			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="052f5783-1108-4914-ba37-c666af7a7259" variableName="resourceType"/>
-			<flow-ref doc:name="utility-set-resource-start" doc:id="037a3918-4712-45e2-80c6-947e427776d1" name="utility-set-resource-start" />
-			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="e0bfd1f7-d6ca-4439-9dd6-dda933d60e39" name="implementation-sync-resource-OfType" />
-			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="59eb25b7-5b0c-4bba-9a5e-cca2c9fea25e" config-ref="VM_Recursive_Config" timeoutUnit="HOURS" timeout="${process.defaults.timeout}"/>
-			<logger level="DEBUG" doc:name="Logger" doc:id="9dc365a8-5893-4364-9abf-39a10752ee11" message='#["Resource complete " ++ vars.resourceType]' category="Contained"/>
+		<set-payload value="#[vars.inputParameters]" doc:name="Set Payload" doc:id="93aeb9df-11dd-44f4-b5c8-4abad42f0416" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-process" doc:id="c1e2e7b3-fe37-4bad-8192-b781cf55e8af">
+		<set-variable value="#[payload]" doc:name="Set Input Body" doc:id="2e655724-d4df-452d-82f9-f7477435d300" variableName="inputParameters" />
+		<flow-ref doc:name="implementation-input-selections" doc:id="598f5407-b391-4279-a3bc-6d0eeeea439f" name="implementation-input-selections" />
+		<set-variable value="#[payload.date_from]" doc:name="Set From Date" doc:id="48b4763e-b8fc-435d-83f5-d97158f2307a" variableName="process.timestamp.from" />
+		<set-variable value="#[payload.date_to]" doc:name="Set To Date" doc:id="d28deefb-dca5-473f-858a-bf188b573a31" variableName="process.timestamp.to" />
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;var seq = Mule::p('process.sequence') splitBy (',')&#10;---&#10;if(payload.include? and !isEmpty(payload.include))&#10;	payload.include&#10;else if(payload.exclude? and !isEmpty(payload.exclude))&#10;	seq filter (f) -&gt; (!payload.exclude contains f)&#10;else&#10;	seq]" doc:name="Set Processing Sequence" doc:id="e0e7671a-92ba-418e-8632-13b71faf6928" variableName="processSequence" />
+		<flow-ref doc:name="utility-set-process-start" doc:id="f89e87a7-7a33-4b6e-9321-10cea4682ea0" name="utility-set-process-start" />
+		<foreach doc:name="For Each Item in Sequence" doc:id="91b7033d-5051-4a70-98ae-e9d0bc3d43c0" collection="#[vars.processSequence]" >
+			<set-variable value="#[payload]" doc:name="Set Resource Type" doc:id="93295fd2-86e9-4555-825e-2d641a4e7a76" variableName="resourceType" />
+			<flow-ref doc:name="utility-set-resource-start" doc:id="fb30cc28-c3ba-44cd-b239-eca26cbcd556" name="utility-set-resource-start" />
+			<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="9e217302-2462-41f6-9ede-439de5ffae87" name="implementation-sync-resource-OfType" />
+			<vm:consume queueName="resourceComplete" doc:name="Consume Resource Complete" doc:id="e6465906-95c0-4611-8441-3c943f39c069" config-ref="VM_Recursive_Config" timeout="${process.defaults.timeout}" timeoutUnit="HOURS" />
+			<logger level="DEBUG" doc:name="Logger" doc:id="1902a5c2-7f80-43bc-a901-dfde832806aa" message='#["Resource complete " ++ vars.resourceType]' category="Contained" />
 		</foreach>
-		<flow-ref doc:name="utility-set-process-complete" doc:id="371fba6d-de60-4b22-9666-ae359d36d9be" name="utility-set-process-complete"/>
-		<flow-ref doc:name="utility-get-status" doc:id="589c10d7-22f9-449f-aedd-a5cd4ba59017" name="utility-get-status"/>
-		<error-handler >
-			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="1082417d-64c1-4b44-abf5-98fe6234c4b3" >
-				<flow-ref doc:name="utility-set-process-error" doc:id="4949d9e9-5a08-4338-8c59-7e1ece1aa2e6" name="utility-set-process-error"/>
-			</on-error-propagate>
-		</error-handler>
-	</flow>
-	<flow name="implementation-setup-sync-resource" doc:id="f477ddc1-b925-4061-ac5d-79b8b45df6d3" >
-		<set-variable value="#[attributes.uriParams.'resourceType']" doc:name="Set Resource Type" doc:id="bda3128a-be74-4483-8cda-fd82a1fb2130" variableName="resourceType"/>
-		<flow-ref doc:name="utility-set-resource-start" doc:id="18b4f6f2-dcab-45c0-9c84-d609d74945d4" name="utility-set-resource-start"/>
-		<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="36d39326-77c8-4a4e-8d2f-db9c7e0202fe" name="implementation-sync-resource-OfType"/>
-		<flow-ref doc:name="utility-set-resource-complete" doc:id="78c0af95-0949-4f6f-9a20-655500176d86" name="utility-set-resource-complete" />
-	</flow>
-	<flow name="implementation-sync-resource-OfType" doc:id="cdf2bdc1-a4ff-478e-8a38-faf1e69b0a88" >
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('emr.resource.' ++ vars.resourceType ++ '.sequence') splitBy (',')]" doc:name="Set Resource Sequence" doc:id="60a2d2c9-9c54-4e4d-80b2-f2e1d021cd0e" variableName="resourceSequence"/>
-		<choice doc:name="Choice" doc:id="9d7a6147-3057-4848-9ea9-182750f6a130" >
-			<when expression="#[!isEmpty(vars.resourceSequence)]">
-				<foreach doc:name="For Each" doc:id="0ea85f43-0dbf-4065-926d-0877acce7e31" collection="#[vars.resourceSequence]">
-					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Parameters&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload, vars.selectList default [])]" doc:name="Set query parameters" doc:id="1232ee03-b289-4598-a9ea-b9b61568120a" variableName="queryParameters" />
-					<flow-ref doc:name="implementation-sync-resource" doc:id="72deacf9-8a59-4aac-b360-579d3f82d586" name="implementation-sync-resource" />
-					<vm:consume queueName="sequenceComplete" doc:name="Consume Sequence Complete" doc:id="7bec6d87-393a-46fc-829d-c8caa7a2f0e9" config-ref="VM_Recursive_Config" timeoutUnit="HOURS" timeout="5"/>
+		<flow-ref doc:name="utility-set-process-complete" doc:id="6fb5389e-7ba1-409a-9d79-8d455965948d" name="utility-set-process-complete" />
+		<flow-ref doc:name="utility-get-status" doc:id="9d24593c-84f0-494d-ac0a-fcd863c5989d" name="utility-get-status" />
+	</sub-flow>
+	<sub-flow name="implementation-setup-sync-resource" doc:id="2e121e29-d0e1-4503-9de9-0de9be6e8f1f">
+		<set-variable value="#[attributes.uriParams.'resourceType']" doc:name="Set Resource Type" doc:id="695a34b6-f2b8-4ac0-ae5c-c170c82e2385" variableName="resourceType" />
+		<flow-ref doc:name="utility-set-resource-start" doc:id="08e698b5-eda7-43e4-a353-2cf69b961b8b" name="utility-set-resource-start" />
+		<flow-ref doc:name="implementation-sync-resource-OfType" doc:id="a8777127-c024-4e29-93a0-b82049f7817f" name="implementation-sync-resource-OfType" />
+		<flow-ref doc:name="utility-set-resource-complete" doc:id="d4f24d3e-deab-4848-9a27-01370846b3db" name="utility-set-resource-complete" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-OfType" doc:id="9285d2ff-768b-4390-83f0-a75bc3c0badc">
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;Mule::p('emr.resource.' ++ vars.resourceType ++ '.sequence') splitBy (',')]" doc:name="Set Resource Sequence" doc:id="f8b0670e-c776-40a4-bc48-3c5f18487652" variableName="resourceSequence" />
+		<choice doc:name="Choice" doc:id="95c91d53-fbe5-4c83-8555-9224280b0940" >
+			<when expression="#[!isEmpty(vars.resourceSequence)]" >
+				<foreach doc:name="For Each" doc:id="bc8de7e1-9aca-430c-8762-8a888e9f53f8" collection="#[vars.resourceSequence]" >
+					<set-variable value="#[%dw 2.0&#10;import preProcessParameter from dwl::Parameters&#10;output text/plain&#10;---&#10;'?' ++ preProcessParameter(payload, vars.selectList default [])]" doc:name="Set query parameters" doc:id="7277b540-7d8e-4a97-b94a-308ea74062c4" variableName="queryParameters" />
+					<flow-ref doc:name="implementation-sync-resource" doc:id="9a3c34c1-1e27-4e05-b99e-bf6901f1ea2b" name="implementation-sync-resource" />
+					<vm:consume queueName="sequenceComplete" doc:name="Consume Sequence Complete" doc:id="ab52a5b2-bfc3-4857-bd56-dd902b2f0f0f" config-ref="VM_Recursive_Config" timeoutUnit="HOURS" />
 				</foreach>
 			</when>
 			<otherwise >
-				<set-variable value="#['']" doc:name="Clear query parameters" doc:id="39331023-e491-4ed0-9378-37be012fd177" variableName="queryParameters"/>
-				<flow-ref doc:name="implementation-sync-resource" doc:id="74912deb-6f11-452e-b8b9-5b12ed18ec3a" name="implementation-sync-resource"/>
+				<set-variable value="#['']" doc:name="Clear query parameters" doc:id="51253d4d-0df6-440b-a53a-1854811661ec" variableName="queryParameters" />
+				<flow-ref doc:name="implementation-sync-resource" doc:id="6c25431c-d148-47d6-a9d5-9e30dab1f23e" name="implementation-sync-resource" />
 			</otherwise>
 		</choice>
-	</flow>
-	<flow name="implementation-sync-resource" doc:id="b894d6d5-ade2-49bc-a097-0ac66f70d6c0" >
-		<set-variable value="#[Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="7e1450f1-d5d8-4315-8cb1-1945f987d35f" variableName="pageSize" />
-		<flow-ref doc:name="utility-set-resource-start" doc:id="32f9e20e-ab71-4cff-bd1e-8bb550bc11fd" name="utility-set-resource-start"/>
-		<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="daf011aa-e8cb-4a21-bd8e-d5765c94fd59" name="implementation-sync-resouce-block-decoupled"/>
-	</flow>
-	<flow name="implementation-sync-resource-process" doc:id="0af2223d-0987-49c4-bde0-161c63ec6134" >
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submission Array" doc:id="4aad7127-e047-4025-8558-d8bbdbb4adc2" variableName="submitResources"/>
-		<foreach doc:name="For Each Resource" doc:id="4b4ce811-24a7-4fdb-9556-1e3a83b3cab2" collection="#[payload]">
-			<flow-ref doc:name="implementation-sync-resource-process-transform" doc:id="2510d51c-0c2f-48fc-a36a-f481eeb101f6" name="implementation-sync-resource-process-transform"/>
-			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.submitResources &lt;&lt; {resource: payload}&#10;&#10;//([] &lt;&lt; payload ) map ((item) -&gt; &#10;//        {resource: flatten(item)}&#10;//        &#10;//    )]" doc:name="Add Resource" doc:id="656332bc-f4d7-44b4-9df1-594cf938ef5a" variableName="submitResources"/>
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource" doc:id="371c862a-14b6-4676-ad7a-2f2b8f219b8f">
+		<set-variable value="#[Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize' ) default 75]" doc:name="Set Page Size" doc:id="e7386fa8-be0e-46ee-8c20-51b60bb8e399" variableName="pageSize" />
+		<flow-ref doc:name="utility-set-resource-start" doc:id="d48f5930-4bfb-41a0-9810-009d60937c5c" name="utility-set-resource-start" />
+		<flow-ref doc:name="implementation-sync-resouce-block-decoupled" doc:id="af343304-145e-448e-9581-bb7e5fb5d449" name="implementation-sync-resouce-block-decoupled" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-process" doc:id="55ab7752-7a8e-436a-8ef2-0fc1e8e5095c">
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Set Submission Array" doc:id="96a558ad-6032-44f0-ae85-3aeabd237168" variableName="submitResources" />
+		<foreach doc:name="For Each Resource" doc:id="5455797e-da21-4684-a8b9-d88cfdb315e9" collection="#[payload]" >
+			<flow-ref doc:name="implementation-sync-resource-process-transform" doc:id="f0f20f7f-9a2b-4c94-94da-2a4505aec6af" name="implementation-sync-resource-process-transform" />
+			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.submitResources &lt;&lt; {resource: payload}&#10;&#10;//([] &lt;&lt; payload ) map ((item) -&gt; &#10;//        {resource: flatten(item)}&#10;//        &#10;//    )]" doc:name="Add Resource" doc:id="f1445e67-6c6c-4931-abc4-abe2e46f0891" variableName="submitResources" />
 		</foreach>
-		<set-payload value="#[vars.submitResources]" doc:name="Set Payload to submitResources" doc:id="83adb7f6-acf0-4e5a-87a3-1c24fe2f1aa4" />
-		<flow-ref doc:name="implementation-sync-resource-write-group" doc:id="fac1c4d6-af50-4f9b-9919-89ec164b1d0e" name="implementation-sync-resource-write-group"/>
-	</flow>
-	<flow name="implementation-sync-resource-write-group" doc:id="fbe8c54e-c204-4214-adf8-5a4edeb27cca" >
-		<flow-ref doc:name="Write Resources to HealthCloud" doc:id="15457271-524d-40b8-9eb3-6991da9d5fdc" name="healthcloud-write-resources" target="writeResult" />
-		<set-variable value="#[Mule::p('process.additional.' ++ vars.resourceType) splitBy(&quot;,&quot;) default []]" doc:name="Set Additional Functions" doc:id="3b122b5e-77cf-436f-bb35-58db2250597a" variableName="additionalFunctions" />
-		<foreach doc:name="For Each Function" doc:id="717fd27c-b594-4522-8752-a04cf16aebcd" collection="#[vars.additionalFunctions]">
-			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Initialize Additional Array" doc:id="78fd0fd4-43f8-4661-9699-68ab51999c0b" variableName="additionalResources" />
-			<foreach doc:name="For Each Resource" doc:id="a602db1e-10f6-4fe7-8405-7c131de62d89" collection="#[payload]">
-				<flow-ref doc:name="Process Transform" doc:id="79171d56-adde-4c45-8f23-8a6882a0192b" name="implementation-sync-resource-process-additional" />
-				<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.additionalResources &lt;&lt; payload]" doc:name="Add Resource" doc:id="ff6cb457-51b4-438a-9543-d24e371c5dde" variableName="additionalResources" />
+		<set-payload value="#[vars.submitResources]" doc:name="Set Payload to submitResources" doc:id="6e94356a-59f6-4a0d-b586-308aafc17bd5" />
+		<try doc:name="Try" doc:id="1d4d5429-d40c-40b0-a10e-80e48c9429e2" >
+			<flow-ref doc:name="implementation-sync-resource-write-group" doc:id="eced110d-b398-4514-bad8-d3789d51971f" name="implementation-sync-resource-write-group" />
+			<error-handler >
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="5d042690-42ac-4a1e-b21c-b6262f51de64" >
+					<logger level="ERROR" doc:name="Logger - Error Write Resources" doc:id="3b99aa95-2eba-467f-827c-70c0ac6c2c8c" message="#[%dw 2.0&#10;fun extractError(err) =	if(!isEmpty(err.muleMessage.typeValue.value))&#10;		err.muleMessage.typeValue.value&#10;	else if(!isEmpty(err.exception.errorMessage))&#10;		err.exception.errorMessage&#10;	else&#10;		err.detailedDescription&#10;---&#10;'Error writing ' ++ vars.resourceType ++ ' to HealthCloud [' ++ extractError(error) ++ ']']" />
+				</on-error-continue>
+			</error-handler>
+		</try>
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-write-group" doc:id="0f20b7f7-b729-456c-96f9-2c2536d0e570">
+		<flow-ref doc:name="Write Resources to HealthCloud" doc:id="9012e6f4-c2d8-4f57-a199-76c118f998d0" name="healthcloud-write-resources" target="writeResult" />
+		<set-variable value="#[Mule::p('process.additional.' ++ vars.resourceType) splitBy(&quot;,&quot;) default []]" doc:name="Set Additional Functions" doc:id="8f856482-661f-43f9-b8a3-026808cb798f" variableName="additionalFunctions" />
+		<foreach doc:name="For Each Function" doc:id="482c8391-e02a-40c2-bf66-657e3d999e9b" collection="#[vars.additionalFunctions]" >
+			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;[]]" doc:name="Initialize Additional Array" doc:id="8ac9e856-19e2-4e67-919b-03e0082977a4" variableName="additionalResources" />
+			<foreach doc:name="For Each Resource" doc:id="2b4f0d8a-9986-4d51-a1cb-ec5b0329c15d" collection="#[payload]" >
+				<flow-ref doc:name="Process Transform" doc:id="40ba9d92-aefe-4ee9-b55b-6786ed55b744" name="implementation-sync-resource-process-additional" />
+				<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.additionalResources &lt;&lt; payload]" doc:name="Add Resource" doc:id="1b252f25-bee9-4181-a5a9-1644ab9e2d8f" variableName="additionalResources" />
 			</foreach>
-			<choice doc:name="Choice" doc:id="c2f046cc-bd00-4c8b-9a40-350ab492bb17">
-				<when expression="#[!isEmpty(vars.additionalResources)]">
-					<flow-ref doc:name="Write Resources to HealthCloud" doc:id="df376829-c8e0-415f-8f68-710714c41bfa" name="healthcloud-write-resources" />
+			<choice doc:name="Choice" doc:id="52209520-7fe8-4f53-82dc-20a70e991d77" >
+				<when expression="#[!isEmpty(vars.additionalResources)]" >
+					<flow-ref doc:name="Write Resources to HealthCloud" doc:id="8b68ff49-356f-4656-bd0d-d8a9b4274154" name="healthcloud-write-resources" />
 				</when>
 			</choice>
 		</foreach>
-		<error-handler >
-			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="83f74a75-c5c6-4959-a44d-790763c2baaa" >
-				<logger level="ERROR" doc:name="Logger - Error Write Resources" doc:id="a45fefaa-99ff-4b73-8464-7aed069fd6e7" message="#[%dw 2.0&#10;fun extractError(err) =	if(!isEmpty(err.muleMessage.typeValue.value))&#10;		err.muleMessage.typeValue.value&#10;	else if(!isEmpty(err.exception.errorMessage))&#10;		err.exception.errorMessage&#10;	else&#10;		err.detailedDescription&#10;---&#10;'Error writing ' ++ vars.resourceType ++ ' to HealthCloud [' ++ extractError(error) ++ ']']"/>
-			</on-error-continue>
-		</error-handler>
-	</flow>
-	<flow name="implementation-sync-resource-process-additional" doc:id="dfc039de-3c43-45a1-b9df-f92491a341c5" >
-		<logger level="INFO" doc:name="Logger" doc:id="8a0f871b-7559-4925-9071-7d27a73d105f" message="Process Additional Function"/>
-	</flow>
-	<flow name="implementation-sync-resource-process-transform" doc:id="3c099565-71b4-4890-ac56-7b97a9dcd47e" >
-		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType ++ &quot;.function&quot;)]" doc:name="Set Transform Function" doc:id="7ef47b69-877d-4bdd-a2c3-a2aa3648781f" variableName="transformFunction"/>
-		<choice doc:name="Choice" doc:id="0cce7599-2476-42fe-8e16-e1793ffe8cbd">
-			<when expression="#[!isEmpty(vars.transformFunction)]">
-				<ee:transform doc:name="Transform Message" doc:id="2f6c1a98-3933-42f3-a908-c338bdbfb413">
-					<ee:message>
-						<ee:set-payload><![CDATA[%dw 2.0
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-process-additional" doc:id="556fe7a6-0b5c-44fe-a752-65b09c30ecf6">
+		<logger level="INFO" doc:name="Logger" doc:id="8a0f871b-7559-4925-9071-7d27a73d105f" message="Process Additional Function" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-process-transform" doc:id="72761c6b-c3fa-4204-81c6-f16bd2dfaea9">
+		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType ++ &quot;.function&quot;)]" doc:name="Set Transform Function" doc:id="2591b0ff-be4a-41d2-afbd-d5b00f02a0d7" variableName="transformFunction" />
+		<choice doc:name="Choice" doc:id="fc1b6fdc-53fe-4b00-9a0f-0b982f697af9" >
+			<when expression="#[!isEmpty(vars.transformFunction)]" >
+				<ee:transform doc:name="Transform Message" doc:id="1afabe8f-f035-485f-9518-1173610fa30a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
 import normalize from dwl::Normalize::NormalizeUtils
 import changeResourceContext from dwl::Context::ContextUtils
 
@@ -159,15 +164,15 @@ output application/json skipNullOn="everywhere"
 changeResourceContext(normalize(payload))]]></ee:set-payload>
 					</ee:message>
 				</ee:transform>
-				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="5e71fd7c-f01c-4a5f-9f12-a5a7c7cc5066" />
-				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;&#10;if(payload.resourceType == "Condition" or payload.resourceType == "Procedure")&#10;	payload - "id"&#10;else &#10;	payload]' doc:name="Set Payload" doc:id="6df724e3-2427-4550-8ecc-d6f66b1031f5" />
+				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="6ea1a758-39f8-4a97-940a-c006ee815281" />
+				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;&#10;if(payload.resourceType == "Condition" or payload.resourceType == "Procedure")&#10;	payload - "id"&#10;else &#10;	payload]' doc:name="Set Payload" doc:id="c65ca81c-5509-4266-a4f1-e7a5c40a06ac" />
 			</when>
 		</choice>
-	</flow>
-	<flow name="implementation-sync-resouce-block-decoupled" doc:id="c340a2a8-f21a-4823-a001-2eca7b6ccae3" >
-		<ee:transform doc:name="Set Publish Message" doc:id="ac2f5a4d-f5f9-4922-874d-f1a1a1683616">
-			<ee:message>
-				<ee:set-payload><![CDATA[%dw 2.0
+	</sub-flow>
+	<sub-flow name="implementation-sync-resouce-block-decoupled" doc:id="de5e8782-df3f-4e99-a242-9346456c238e">
+		<ee:transform doc:name="Set Publish Message" doc:id="024f4201-5726-489a-aeab-c362a737bf27" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
 output application/json
 ---
 {
@@ -184,59 +189,59 @@ output application/json
 }]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<vm:publish doc:name="Publish" doc:id="63d9c990-a414-46ef-ba05-d774603ad616" config-ref="VM_Recursive_Config" queueName="resourceRead" timeout="120" />
-	</flow>
-	<flow name="implementation-sync-set-variables" doc:id="d0f6ab33-1977-4899-8bf8-0141bafcf2b7" >
-		<set-variable value="#[payload]" doc:name="Retain Fetch Parameters" doc:id="e18bf616-4bda-4fa8-b1fc-cf4ec0bf6415" variableName="fetchParameters" />
-		<set-variable value="#[payload.inputParameters]" doc:name="Set Input Parameters" doc:id="04e1aea8-1f93-4795-acaa-b0940657a99c" variableName="inputParameters"/>
-		<set-variable value="#[payload.pageSize]" doc:name="Set Page Size" doc:id="25d978a2-f6cc-490b-8b71-d388a1da760d" variableName="pageSize"/>
-		<set-variable value="#[payload.pageCount]" doc:name="Set Page Offset" doc:id="d2f2e8bd-9d1e-4089-9dbb-bc99876f74d0" variableName="pageOffset"/>
-		<set-variable value="#[payload.resourceType]" doc:name="Set Resource Type" doc:id="3e8c464b-d1d9-4807-84bb-470b9bb4ed94" variableName="resourceType"/>
-		<set-variable value="#[payload.dates.from]" doc:name="Set From Date" doc:id="f534fd03-0a5f-4b12-a275-8361b2749d2f" variableName="process.timestamp.from"/>
-		<set-variable value="#[payload.dates.to]" doc:name="Set To Date" doc:id="d48b56e7-e823-4b62-8ab4-ca161b7b3dbc" variableName="process.timestamp.to"/>
-		<set-variable value="#[payload.callLocation]" doc:name="Set Call Location" doc:id="4baa1fb0-e2c8-41ff-9640-ba1a5b49b2cf" variableName="callLocation"/>
-		<set-variable value="#[import buildQueryParameters from dwl::ResourceFilter&#10;---&#10;payload.queryParameters // ++ buildQueryParameters(payload.resourceType, payload.inputParameters)]" doc:name="Set Query Parameters" doc:id="39e6ad5e-6345-4f2d-9d02-99b65efa4353" variableName="queryParameters"/>
-	</flow>
+		<vm:publish queueName="resourceRead" doc:name="Publish" doc:id="ca37d567-9a8a-4b70-be79-981f5815c6f0" config-ref="VM_Recursive_Config" timeout="120" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-set-variables" doc:id="ae6b122c-195d-42bc-a4ca-cebfc7ca4bc7">
+		<set-variable value="#[payload]" doc:name="Retain Fetch Parameters" doc:id="10b543f5-134e-4f1d-a11f-d83134df3c83" variableName="fetchParameters" />
+		<set-variable value="#[payload.inputParameters]" doc:name="Set Input Parameters" doc:id="4eba2fb6-09c6-40d6-ad0b-68b0af3969bc" variableName="inputParameters" />
+		<set-variable value="#[payload.pageSize]" doc:name="Set Page Size" doc:id="da1aab2e-811b-48e2-bd32-9e6c36223bf0" variableName="pageSize" />
+		<set-variable value="#[payload.pageCount]" doc:name="Set Page Offset" doc:id="24c33d28-c768-4e96-9930-ab381ed45c37" variableName="pageOffset" />
+		<set-variable value="#[payload.resourceType]" doc:name="Set Resource Type" doc:id="c4075844-92c8-4f54-b530-6d25f26e8ba9" variableName="resourceType" />
+		<set-variable value="#[payload.dates.from]" doc:name="Set From Date" doc:id="4b82a88a-18c6-45f7-b625-55ee16fcf559" variableName="process.timestamp.from" />
+		<set-variable value="#[payload.dates.to]" doc:name="Set To Date" doc:id="1145031e-f76f-4aef-9e5a-f225de43daa7" variableName="process.timestamp.to" />
+		<set-variable value="#[payload.callLocation]" doc:name="Set Call Location" doc:id="dad237da-6208-477a-9d0a-c3c0bdff6a1a" variableName="callLocation" />
+		<set-variable value="#[import buildQueryParameters from dwl::ResourceFilter&#10;---&#10;payload.queryParameters // ++ buildQueryParameters(payload.resourceType, payload.inputParameters)]" doc:name="Set Query Parameters" doc:id="1396ed9c-f06c-41d3-b310-dd1eda9bdc1d" variableName="queryParameters" />
+	</sub-flow>
 	<flow name="implementation-sync-resource-loop-vm" doc:id="1d561b96-8783-4ff8-9213-0e14bff3add8" >
 		<vm:listener queueName="resourceRead" doc:name="Listener" doc:id="2230735d-4c54-4345-9b4b-6d029a63f640" config-ref="VM_Recursive_Config" timeout="120" />
 		<flow-ref doc:name="implementation-sync-resource-loop" doc:id="ba786d05-d8b0-4eda-a326-9d9962a3d16f" name="implementation-sync-resource-loop"/>
 	</flow>
-	<flow name="implementation-sync-resource-loop" doc:id="71068db0-c25b-4cd1-b4a8-87d2570123e9" >
-		<flow-ref doc:name="implementation-sync-set-variables" doc:id="93dc8d1b-9443-4232-944d-be94b75ccfb3" name="implementation-sync-set-variables"/>
-		<flow-ref doc:name="emr-process-resource-block" doc:id="5fd4731f-8add-422d-8c72-a223e5c1993a" name="emr-process-resource-block" />
-		<os:retrieve doc:name="Retrieve parentObjectList" doc:id="b9818a23-f9cb-4911-922c-fb9b3e292a03" key="parentObjectList" objectStore="Processor_Object_Store" target="parentObjectList">
+	<sub-flow name="implementation-sync-resource-loop" doc:id="149c28c0-08f4-41e7-8d62-d57e970dd110">
+		<flow-ref doc:name="implementation-sync-set-variables" doc:id="ca2c9416-01e9-4bec-a2b1-4a5a7290e0f2" name="implementation-sync-set-variables" />
+		<flow-ref doc:name="emr-process-resource-block" doc:id="2aeee12e-7d1a-49c7-bf5d-5ed04f693a54" name="emr-process-resource-block" />
+		<os:retrieve doc:name="Retrieve parentObjectList" doc:id="93e9ef37-71fb-4853-9cef-358fd37c4b7a" key="parentObjectList" objectStore="Processor_Object_Store" target="parentObjectList" >
 			<os:default-value ><![CDATA[[]]]></os:default-value>
 		</os:retrieve>
-		<choice doc:name="Choice" doc:id="d66b419a-fb9f-435f-9389-402423c30696">
-			<when expression="#[vars.resourceCount &gt; 0]">
-				<choice doc:name="Choice" doc:id="7dc9f57c-fc8b-4cab-95a8-92053d2e1d9d">
-					<when expression='#[vars.resourceType == "Coverage" or vars.resourceType == "Encounter"]'>
-						<set-variable value="#[payload]" doc:name="Impilo Payload" doc:id="957c4c6b-6347-4167-9065-6de4a9d74e6a" variableName="impiloPayload" />
-						<flow-ref doc:name="Coverage-Ids" doc:id="37e3354a-e597-4182-9b50-3b93a7b091a8" name="Coverage-Ids" />
+		<choice doc:name="Choice" doc:id="f21ceb06-4296-4879-a4bb-8a7e3b278bea" >
+			<when expression="#[vars.resourceCount &gt; 0]" >
+				<choice doc:name="Choice" doc:id="3fd17611-2260-40bd-9848-da8962f5cd8b" >
+					<when expression='#[vars.resourceType == "Coverage" or vars.resourceType == "Encounter"]' >
+						<set-variable value="#[payload]" doc:name="Impilo Payload" doc:id="5ca32884-3f66-4e7c-883d-1a036cfff936" variableName="impiloPayload" />
+						<flow-ref doc:name="Coverage-Ids" doc:id="a6d454ef-bf25-41f5-a42c-0bc35b3639ea" name="Coverage-Ids" />
 					</when>
 				</choice>
-				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="3b33f6c7-cb28-4e99-ac0b-3476aef2494d" />
-				<logger level="INFO" doc:name="Logger" doc:id="a822c38f-5b36-40b0-b323-5bf51a4640db" />
-				<choice doc:name="Choice" doc:id="a0f42815-3fa9-4c32-8779-9b61b1108fcf" >
-					<when expression="#[!isEmpty(payload)]">
-						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="11557cab-be7f-4028-bb29-56fb3cb95f13" variableName="currentProcessed" />
-						<set-variable value="#[output application/java&#10;---&#10;vars.resourceCount - vars.currentProcessed]" doc:name="Set Current Skipped" doc:id="c8842987-75fb-4a25-af46-b49cea0eb2a5" variableName="currentSkipped" />
-						<flow-ref doc:name="utility-update-resource-rows" doc:id="f59cc866-c09e-4c3e-81c2-bc11120cd6e8" name="utility-update-resource-rows" />
-						<flow-ref doc:name="implementation-sync-resource-process" doc:id="84b9f1bc-01e9-43a3-82b5-1f6459e78e27" name="implementation-sync-resource-process" />
+				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="2077b7b1-8b0d-4164-aa17-4303a5fc1c19" />
+				<logger level="INFO" doc:name="Logger" doc:id="726b99aa-5d8a-443a-b843-9671e10da797" />
+				<choice doc:name="Choice1" doc:id="6adf5f63-b6ee-4396-80a8-866376b1ff85" >
+					<when expression="#[!isEmpty(payload)]" >
+						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="a07ca0da-a8af-46f4-b354-c2cc7992f7e3" variableName="currentProcessed" />
+						<set-variable value="#[output application/java&#10;---&#10;vars.resourceCount - vars.currentProcessed]" doc:name="Set Current Skipped" doc:id="a7efb898-09d1-4ecc-81fd-616f82c18f2f" variableName="currentSkipped" />
+						<flow-ref doc:name="utility-update-resource-rows" doc:id="f2b7fb21-1e17-4f4c-be8c-5d3b0a08ab98" name="utility-update-resource-rows" />
+						<flow-ref doc:name="implementation-sync-resource-process" doc:id="1599d9c6-db56-44ba-b564-68ad96861f4f" name="implementation-sync-resource-process" />
 					</when>
 					<otherwise >
-						<set-variable value="#[0]" doc:name="Set Current Processed" doc:id="8647a445-6776-425b-b22a-404f314a8997" variableName="currentProcessed" />
-						<set-variable value="#[vars.resourceCount]" doc:name="Set Current Skipped" doc:id="9cb8bea5-d185-4123-8464-9363c56c3f70" variableName="currentSkipped" />
-						<flow-ref doc:name="utility-update-resource-rows" doc:id="801a4b42-aeb2-410f-8c14-2630d7b60856" name="utility-update-resource-rows" />
+						<set-variable value="#[0]" doc:name="Set Current Processed" doc:id="4190d3e6-5f87-416c-858d-54d9645de390" variableName="currentProcessed" />
+						<set-variable value="#[vars.resourceCount]" doc:name="Set Current Skipped" doc:id="e2dbd353-edd3-467a-9766-070176d8fa99" variableName="currentSkipped" />
+						<flow-ref doc:name="utility-update-resource-rows" doc:id="64124e5e-5ba9-4668-9107-13aa3c582e04" name="utility-update-resource-rows" />
 					</otherwise>
 				</choice>
-				<flow-ref doc:name="implementation-set-resource-complete" doc:id="9eef1847-7a80-41ac-974a-20c99a156fd8" name="implementation-set-resource-complete"/>
+				<flow-ref doc:name="implementation-set-resource-complete" doc:id="41386777-e66a-4814-9a7a-fd95fcf9b7fb" name="implementation-set-resource-complete" />
 			</when>
 			<otherwise >
-				<flow-ref doc:name="implementation-set-resource-complete" doc:id="a14c192a-3c9b-4725-a2b9-76fc57e2a590" name="implementation-set-resource-complete"/>
+				<flow-ref doc:name="implementation-set-resource-complete" doc:id="f063aaba-d1df-482a-947b-75c81c2c4219" name="implementation-set-resource-complete" />
 			</otherwise>
 		</choice>
-	</flow>
+	</sub-flow>
 	<sub-flow name="implementation-set-resource-complete" doc:id="4a2ee8ef-65e7-4e92-8e2e-1dcc802f4908" >
 		<flow-ref doc:name="utility-set-resource-complete" doc:id="f43e2516-f3d2-40e9-9c0b-1704da7364d9" name="utility-set-resource-complete" />
 		<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="6fd9246e-4fab-4143-9e1e-884e27fbdd9d" config-ref="VM_Recursive_Config" />
@@ -246,136 +251,81 @@ output application/json
 			</when>
 		</choice>
 	</sub-flow>
-	<flow name="implementation-sync-process-stop" doc:id="45f75aa9-d9ca-43c2-a19e-680cf9fff2c1" >
-		<flow-ref doc:name="utility-set-process-start" doc:id="f2b80de5-d352-43b8-8cab-fd1927e14017" name="utility-set-process-stop"/>
-	</flow>
-	<flow name="implementation-sync-process-status" doc:id="ad657dc6-3cfc-4b46-8b04-86471e7dabe5" >
-		<flow-ref doc:name="utility-get-status" doc:id="76b174f1-0f4f-4993-aa33-2727bfe3f121" name="utility-get-status"/>
-	</flow>
-	<flow name="implementation-sync-process-history" doc:id="4c6e7da7-5717-4929-8e73-646383e368a8" >
+	<sub-flow name="implementation-sync-process-stop" doc:id="fb7a091b-b0f3-43fa-b71f-18681d1e0853">
+		<flow-ref doc:name="utility-set-process-start" doc:id="f2b80de5-d352-43b8-8cab-fd1927e14017" name="utility-set-process-stop" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-process-status" doc:id="8c06f687-ac7e-429c-abef-e1e8582140f9">
+		<flow-ref doc:name="utility-get-status" doc:id="76b174f1-0f4f-4993-aa33-2727bfe3f121" name="utility-get-status" />
+	</sub-flow>
+	<sub-flow name="implementation-sync-process-history" doc:id="ccebc508-bae9-4168-ba07-df688498bdda">
 		<flow-ref doc:name="utility-get-status-history" doc:id="2f3e0147-02e9-457c-896c-0623a8de65a2" name="utility-get-status-history" />
-	</flow>
-	<flow name="implementation-sync-resource-stop" doc:id="c640c739-8e41-4536-b52e-74cb64fa4b0c" >
+	</sub-flow>
+	<sub-flow name="implementation-sync-resource-stop" doc:id="7e1007e6-7846-4544-9833-46cbd0cacd87">
 		<flow-ref doc:name="utility-set-resource-stop" doc:id="31a2eb32-3980-4d29-b420-d50b5f2b1a4b" name="utility-set-resource-stop" />
-	</flow>
-	<flow name="implementation-move-messages" doc:id="3cd7fe32-0d36-42f7-87ca-1d5f074e99a7" >
-		<set-variable value="#[payload]" doc:name="Retain Payload" doc:id="afe0b2ba-999d-4f35-a33c-4984605cd004" variableName="inputQueues" />
-		<set-variable value="#[%dw 2.0 &#10;output application/json&#10;fun prepareList(list:Array, maxSize: Number) = if(sizeOf(list) &gt;= maxSize )&#10;list&#10;else&#10;prepareList(list ++ [(sizeOf(list) + 1) as Number],maxSize)&#10;---&#10;prepareList([],payload.count)]" doc:name="Create loop List" doc:id="ff92aa22-2987-4f3e-8e58-7bb8c4df2757" variableName="loopList"/>
-		<foreach doc:name="For Each Iteration" doc:id="13715cad-7e06-445e-91a9-7fa5461b4dcd" collection="#[vars.loopList]">
-			<anypoint-mq:consume doc:name="Consume" doc:id="89d2fcd9-6fb2-4f29-9b9e-07f50c467456" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.from]" target="message" acknowledgementTimeout="60000">
+	</sub-flow>
+	<sub-flow name="implementation-move-messages" doc:id="67d2cdc7-63b1-436f-ba2b-0f2163f0cb10">
+		<set-variable value="#[payload]" doc:name="Retain Payload" doc:id="fb350aa8-ab3f-4623-816a-46ad8cebef3f" variableName="inputQueues" />
+		<set-variable value="#[%dw 2.0 &#10;output application/json&#10;fun prepareList(list:Array, maxSize: Number) = if(sizeOf(list) &gt;= maxSize )&#10;list&#10;else&#10;prepareList(list ++ [(sizeOf(list) + 1) as Number],maxSize)&#10;---&#10;prepareList([],payload.count)]" doc:name="Create loop List" doc:id="d0edff3e-26fe-46dd-a559-87872bc8bc23" variableName="loopList" />
+		<foreach doc:name="For Each Iteration" doc:id="968cf890-0f1f-48e0-83a4-7b0bfc4a7d70" collection="#[vars.loopList]" >
+			<anypoint-mq:consume doc:name="Consume" doc:id="2fb8f824-e0db-451f-bb8e-bc2e6c3dd3da" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.from]" acknowledgementTimeout="60000" target="message" >
 				<reconnect-forever />
 			</anypoint-mq:consume>
-			<anypoint-mq:publish doc:name="Publish" doc:id="7121dc32-20a2-405e-9ba5-cb3c7ef76e80" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.to]">
-			<reconnect-forever />
-				<anypoint-mq:body><![CDATA[#[vars.message]]]></anypoint-mq:body>
-		</anypoint-mq:publish>
+			<anypoint-mq:publish doc:name="Publish" doc:id="46fbe770-c575-44b0-919d-a05c8074f402" config-ref="Anypoint_MQ_Config" destination="#[vars.inputQueues.to]" >
+				<reconnect-forever />
+				<anypoint-mq:body ><![CDATA[#[vars.message]]]></anypoint-mq:body>
+			</anypoint-mq:publish>
 		</foreach>
-	</flow>
-	<flow name="implementation-healthcheck-emr" doc:id="80fc394c-de0b-4559-9db2-a7ed366ee0ea">
-        <logger level="INFO" doc:name="Logger start" doc:id="26761348-fe9e-4cd9-9c36-371f1827d549" message="--- Impilo HealthCheck Start ---" category="${hc.logger.package}" />
-        <until-successful maxRetries="3" doc:name="Until Successful" doc:id="24d70acc-1816-4efa-b8fe-d332bdca5034" millisBetweenRetries="3000">
-			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="d8038f05-2b4d-47bb-9108-6a46dc90c804" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2024-06-07T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2024-06-07T14:18:00']" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
-		</http:request>
+	</sub-flow>
+	<sub-flow name="implementation-healthcheck-impilo" doc:id="0afdd85c-cf5a-4754-8792-f8560f6f30fc">
+		<logger level="INFO" doc:name="Logger start" doc:id="0a6b59de-630a-4430-954c-01b8e2a8d9b3" message="--- Impilo HealthCheck Start ---" category="${hc.logger.package}" />
+		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="5745d54e-c53a-45ab-9c13-8678818c15ca" millisBetweenRetries="3000" >
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2024-06-07T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2024-06-07T14:18:00']" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" />
 		</until-successful>
-        <ee:transform doc:name="Transform Message" doc:id="fbd6571c-9d42-4fd4-bebf-06032c7a8c37">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
+		<ee:transform doc:name="Transform Message" doc:id="566d95d5-a234-4d9f-996a-7f3dd50e6819" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
 output application/json
 ---
 {
   "status": 200,
   "message": "Action executed successfully: Impilo connection test success"
 }]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
-        <logger level="INFO" doc:name="Logger end" doc:id="4694ec5e-66bd-4d9a-ac76-9226207bd587" message="--- Impilo HealthCheck End ---" category="${hc.logger.package}" />
-        <error-handler>
-            <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="364c6bb3-9235-4a66-af30-6f79759adad5">
-                <logger level="INFO" doc:name="Logger" doc:id="29a279ee-cdd3-4f86-9519-15f88b7da815" message="Healthcheck failed for Impilo" category="${hc.logger.package}" />
-                <ee:transform doc:name="Transform Message" doc:id="25b040a8-4850-4a83-9dfb-4e64543809c5">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  status: 500,
-  message: "Internal Server Error",
-  context: {
-    source: "LHCEndpointTest",
-    target: "Impilo"
-  },
-  errors: [
-    {
-      code: "12FA",
-      description: "This is a detail error",
-      detail: error.description
-    }
-  ]
-}]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </on-error-propagate>
-        </error-handler>
-    </flow>
-    <flow name="implementation-healthcheck-queue" doc:id="96bc2501-76a7-4c66-803c-80a2663037f2">
-        <logger level="INFO" doc:name="Logger start" doc:id="615af906-3b58-4297-82f6-bf484f3be244" message="--- Impilo AnypointMQ HealthCheck Start ---" category="${hc.logger.package}" />
-        <anypoint-mq:consume doc:name="Consume" doc:id="d1a2d739-df1e-4951-b26e-7e53631af074" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeout="20000" pollingTime="0" />
-        <choice doc:name="Choice" doc:id="007d6570-fffb-40f6-b6cc-845d411f4a4e">
-            <when expression="#[!isEmpty(attributes.ackToken)]">
-                <anypoint-mq:nack doc:name="Nack" doc:id="5dfac5a9-f32b-4b6b-888c-8a21556dfef0" config-ref="Anypoint_MQ_Config" ackToken="#[attributes.ackToken]" />
-                <ee:transform doc:name="Transform Message" doc:id="37860bac-1409-409f-87c4-217571e06950">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger end" doc:id="1c74757a-ce5e-4d0d-9c36-5d65ea7e4ad9" message="--- Impilo HealthCheck End ---" category="${hc.logger.package}" />
+	</sub-flow>
+	<sub-flow name="implementation-healthcheck-queue" doc:id="d59a073b-cebd-43ab-824a-8c475988a5ab" >
+		<logger level="INFO" doc:name="Logger start" doc:id="f4c001d8-6c38-4eaf-a0d2-dec8ea8520ce" message="--- Impilo AnypointMQ HealthCheck Start ---" category="${hc.logger.package}" />
+		<anypoint-mq:consume doc:name="Consume" doc:id="404feeea-5a87-4ed6-a9be-a9e130a0ff5a" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeout="20000" pollingTime="0" />
+		<choice doc:name="Choice" doc:id="b78e0c6b-d66e-48b4-b0fb-b20be5f22b1f" >
+			<when expression="#[!isEmpty(attributes.ackToken)]" >
+				<anypoint-mq:nack doc:name="Nack" doc:id="f0ceb04c-81a3-4b0d-9420-9c4324f231a9" config-ref="Anypoint_MQ_Config" ackToken="#[attributes.ackToken]" />
+				<ee:transform doc:name="Transform Message" doc:id="16561173-8a9e-4215-a350-2369c1ac6e9f" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
 output application/json
 ---
 {
 	"status": 200,
     "message": "Action executed successfully: Connection test success"
 }]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </when>
-            <otherwise>
-                <ee:transform doc:name="Transform Message" doc:id="c59f1ea8-34ed-4147-94b7-632141c8ab09">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Transform Message" doc:id="f9d8981b-1ef6-4c47-8b1a-43a3aecc1c40" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
 output application/json
 ---
 {
 	"status": 200,
     "message": "Action executed successfully: Connection test success"
 }]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </otherwise>
-        </choice>
-        <logger level="INFO" doc:name="Logger end" doc:id="82dc595e-d77b-44d3-afdc-94a643a87a86" message="--- Impilo anypointMQ HealthCheck End ---" category="${hc.logger.package}" />
-        <error-handler>
-            <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="bb310902-983e-4a9b-be0e-0aeeeb7e3e81">
-                <logger level="INFO" doc:name="Logger" doc:id="e2f1e24d-8150-4465-bc10-36c782b469da" message="AnypointMQ Healthcheck failed for Impilo" category="${hc.logger.package}" />
-                <ee:transform doc:name="Transform Message" doc:id="a6ac6aab-46ad-44ee-9ceb-ebc21396fc6b">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  status: 500,
-  message: "Internal Server Error",
-  context: {
-    source: "LHCEndpointTest",
-    target: "Impilo anypointMQ queue"
-  },
-  errors: [
-    {
-      code: "12FA",
-      description: "This is a detail error",
-      detail: error.description
-    }
-  ]
-}]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </on-error-propagate>
-        </error-handler>
-    </flow>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="Logger end" doc:id="6530d426-481f-4cb6-b3d9-da494f6585f7" message="--- Impilo anypointMQ HealthCheck End ---" category="${hc.logger.package}" />
+	</sub-flow>
 </mule>
