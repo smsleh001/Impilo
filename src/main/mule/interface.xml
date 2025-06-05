@@ -147,7 +147,6 @@ output application/json
 		<flow-ref doc:name="implementation-healthcheck-impilo" doc:id="c81a32d3-e81f-4d84-84aa-dfb4da804fc3" name="implementation-healthcheck-impilo"/>
 		<error-handler >
 			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="61914bd4-dd37-40bc-a384-265837271123" >
-				<logger level="INFO" doc:name="Logger" doc:id="be79b83d-b184-475f-9a30-490542674743" message="Healthcheck failed for Impilo" category="${hc.logger.package}" />
 				<ee:transform doc:name="Transform Message" doc:id="586e3ff4-1988-4742-afd4-93ca621b409f" >
 					<ee:message >
 						<ee:set-payload ><![CDATA[%dw 2.0
@@ -177,7 +176,6 @@ output application/json
 		<flow-ref doc:name="implementation-healthcheck-emr" doc:id="aba198c7-9b6b-4be3-8026-cc8bae74a9c1" name="implementation-healthcheck-queue"/>
 		<error-handler >
 			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="3a20da16-2df5-4ad5-bd83-6b617b598473" >
-				<logger level="INFO" doc:name="Logger" doc:id="62c4b013-767a-4700-9c44-4468d4f86124" message="AnypointMQ Healthcheck failed for Impilo" category="${hc.logger.package}" />
 				<ee:transform doc:name="Transform Message" doc:id="fb308a8a-728b-4823-aa0c-036f45881fa2" >
 					<ee:message >
 						<ee:set-payload ><![CDATA[%dw 2.0

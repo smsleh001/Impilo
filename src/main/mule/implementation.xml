@@ -277,7 +277,6 @@ output application/json
 		</foreach>
 	</sub-flow>
 	<sub-flow name="implementation-healthcheck-impilo" doc:id="0afdd85c-cf5a-4754-8792-f8560f6f30fc">
-		<logger level="INFO" doc:name="Logger start" doc:id="0a6b59de-630a-4430-954c-01b8e2a8d9b3" message="--- Impilo HealthCheck Start ---" category="${hc.logger.package}" />
 		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="5745d54e-c53a-45ab-9c13-8678818c15ca" millisBetweenRetries="3000" >
 			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2024-06-07T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2024-06-07T14:18:00']" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" />
 		</until-successful>
@@ -292,10 +291,8 @@ output application/json
 }]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<logger level="INFO" doc:name="Logger end" doc:id="1c74757a-ce5e-4d0d-9c36-5d65ea7e4ad9" message="--- Impilo HealthCheck End ---" category="${hc.logger.package}" />
 	</sub-flow>
 	<sub-flow name="implementation-healthcheck-queue" doc:id="d59a073b-cebd-43ab-824a-8c475988a5ab" >
-		<logger level="INFO" doc:name="Logger start" doc:id="f4c001d8-6c38-4eaf-a0d2-dec8ea8520ce" message="--- Impilo AnypointMQ HealthCheck Start ---" category="${hc.logger.package}" />
 		<anypoint-mq:consume doc:name="Consume" doc:id="404feeea-5a87-4ed6-a9be-a9e130a0ff5a" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}" acknowledgementMode="MANUAL" acknowledgementTimeout="20000" pollingTime="0" />
 		<choice doc:name="Choice" doc:id="b78e0c6b-d66e-48b4-b0fb-b20be5f22b1f" >
 			<when expression="#[!isEmpty(attributes.ackToken)]" >
@@ -326,6 +323,5 @@ output application/json
 				</ee:transform>
 			</otherwise>
 		</choice>
-		<logger level="INFO" doc:name="Logger end" doc:id="6530d426-481f-4cb6-b3d9-da494f6585f7" message="--- Impilo anypointMQ HealthCheck End ---" category="${hc.logger.package}" />
 	</sub-flow>
 </mule>
