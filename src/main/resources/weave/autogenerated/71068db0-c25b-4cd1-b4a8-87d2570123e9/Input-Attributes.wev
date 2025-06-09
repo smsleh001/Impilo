@@ -1,9 +1,0 @@
-%dw 2.0
-
-type auto_71068db0_c25b_4cd1_b4a8_87d2570123e9_Input_Attributes = {|
-  correlationId?: String, 
-  queueName?: String, 
-  timestamp?: DateTime {"typeId": "java.time.LocalDateTime"}
-|} {"typeAlias": "VMMessageAttributes",
-"typeId": "org.mule.extensions.vm.api.VMMessageAttributes"}
-

@@ -1,5 +1,0 @@
-%dw 2.0
-
-type auto_7fe4fac1_106b_46aa_b4ef_aa96f1292054_Output_Variables_statusHistory = {|  |} {"typeAlias": "Serializable",
-"typeId": "java.io.Serializable"}
-

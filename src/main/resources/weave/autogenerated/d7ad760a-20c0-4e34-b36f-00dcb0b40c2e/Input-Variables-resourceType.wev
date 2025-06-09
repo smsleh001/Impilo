@@ -1,4 +1,0 @@
-%dw 2.0
-
-type auto_d7ad760a_20c0_4e34_b36f_00dcb0b40c2e_Input_Variables_resourceType = Any
-

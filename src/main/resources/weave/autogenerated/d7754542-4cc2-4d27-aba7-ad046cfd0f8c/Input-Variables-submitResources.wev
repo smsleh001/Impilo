@@ -1,4 +1,0 @@
-%dw 2.0
-
-type auto_d7754542_4cc2_4d27_aba7_ad046cfd0f8c_Input_Variables_submitResources = Array<Nothing>
-

@@ -1,5 +1,0 @@
-%dw 2.0
-
-type auto_bfcf8398_821c_453c_944d_ca933d16c0b1_Output_Variables_status = {|  |} {"typeAlias": "Serializable",
-"typeId": "java.io.Serializable"}
-
