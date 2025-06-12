@@ -1,5 +1,5 @@
 {
-  "minMuleVersion": "4.6.11",
+  "minMuleVersion": "4.6.0",
   	"secureProperties": [
   	"secure::mq.global.clientSecret",
   	"secure::emr.admin.clientSecret",
