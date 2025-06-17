@@ -1,0 +1,354 @@
+api:
+  name: "${project.artifactId}"
+  version: "${project.version}"
+  # When selecting an option to sync like observation or condition, this 
+  # limits the number of records to sync.
+  maxSyncResources: "5"
+
+hc:
+ logger:
+  package: "com.lifehealthcare.sync"
+
+proxy:
+  host: "proxy.threatpulse.com"
+  port: "8080"
+  username: "lhc\\prinsd1"
+  password: "GitF3tchC@tch01"
+  
+http:
+  host: "0.0.0.0"
+  port: "8081"
+  private:
+    port: "8091"
+  entryPath: "/api/"
+  defaultRecoredLimit: "20" 
+
+https:
+  host: "0.0.0.0"
+  port: "8082"
+  private:
+    port: "8092"
+  entryPath: "/api/"
+  defaultRecoredLimit: "20" 
+  
+skipWrite: "false"
+
+mq:
+  global:
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/1cb5122c-6741-459a-85bf-8726e85eb76a"
+    clientId: "2915863375cb411999590aca684a18ee"
+  queues:
+    bundle: "sit-impiloQueue"
+  publishError:
+    name: "sit-global-error-queue"
+
+schedule:
+  disable: "true"
+  frequency: "15"
+  startDelay: "0"
+  
+process:
+  defaults:
+    fromDate: "2024-05-01T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    blockSize: "40" 
+  retries:
+    read: "3"
+    write: "3"
+  sequence: 
+    - "Organization"
+    - "Location"
+    - "Practitioner"
+    - "PractitionerRole"
+    - "Patient"
+    - "Consent"
+    - "Encounter"
+    
+  transform:
+    Organization:  
+      function: "transform"
+    Location:
+      function: "transform"
+    Practitioner:  
+      function: "transform"
+    Patient:  
+      function: "transform"
+    RelatedPerson:  
+      function: "transform"
+    Encounter:  
+      function: "transform"
+
+  contains:
+    Encounter:
+      - "Observation"
+      - "Condition"
+      - "Procedure"
+                    
+  additional:
+    Organization:  
+      function: ""
+      resourceType: ""
+    Location:
+      function: ""
+      resourceType: ""
+    Practitioner:  
+      function: ""
+      resourceType: ""
+    Patient:  
+      function: ""
+      resourceType: ""
+    RelatedPerson:  
+      function: ""
+      resourceType: ""
+    Encounter:  
+      function: ""
+
+      
+emr:
+#sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
+  sourceSystem: "impilo"
+#identifierSystem is the default emr's identifier system. Used to update source system identifier, which allows the downstream system api to check for record before a create operation  
+  identifierSystem: "urn:custom:sourcesystem:fhirid"
+  keystore:
+    alias: "ISLocal"   
+    path: "keystore/ISLocal.jks"
+    password: "changeit"
+    
+  resource:
+    parameters:
+      pageOffset: "_getpageoffset"
+      pageSize: "_count"   
+      lastModifiedDateTime: "last-updated"
+    Organization:  
+      location: "admin"
+      blockSize: "75"
+      globalIdentifier: "http://lifehealthcare.impilo.hospital-code"
+      selectIdentifier: "id"
+    Location:  
+      location: "admin"
+      blockSize: "75"    
+      globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
+      selectIdentifier: "id"
+      sequence: 
+        - "type=Ward"
+        - "type=Room"
+        - "type=Bed"
+    Practitioner:  
+      location: "admin"
+      blockSize: "75"
+      globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
+      selectIdentifier: "id"
+    Patient:  
+      location: "admin"
+      blockSize: "75" 
+      globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      selectIdentifier: "id"
+    RelatedPerson:  
+      location: "admin"
+      blockSize: "75" 
+      globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      selectIdentifier: "id"
+    Encounter:  
+      location: "admin"
+      blockSize: "75" 
+      globalIdentifier: "http://lifehealthcare.impilo.visit-number"
+      selectIdentifier: "id"
+    Observation:
+      location: "admin"
+      blockSize: "75" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
+    Condition:
+      location: "clinical"
+      blockSize: "75" 
+      globalIdentifier: "id"  
+      selectIdentifier: "id"  
+      sequence: 
+        - "encounter=@selectList@"
+    Procedure:
+      location: "clinical"
+      blockSize: "75" 
+      globalIdentifier: "id"    
+      selectIdentifier: "id"  
+      sequence: 
+        - "encounter=@selectList@"
+        
+  admin:  
+    protocol: "HTTPS"
+    host: "10.10.31.6"
+    port: "443"
+    basePath: "/impiloFHIR"
+    responseTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "fakeclient"
+    domain: "lhc"
+    username: "mutesoftnonpro"
+    password: "1Health@1234"
+  
+  clinical:
+    protocol: "HTTPS"
+    host: "10.10.31.6"
+    port: "443"
+    basePath: "/impiloFHIR"
+    responseTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "fakeclient"
+    domain: "lhc"
+    username: "mutesoftnonpro"
+    password: "1Health@1234"
+  
+  diagnostic:
+    protocol: "HTTPS"
+    host: "10.10.31.6"
+    port: "443"
+    basePath: "/impiloFHIR"
+    responseTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "fakeclient"
+    domain: "lhc"
+    username: "mutesoftnonpro"
+    password: "1Health@1234"
+      
+  medication:
+    protocol: "HTTPS"
+    host: "10.10.31.6"
+    port: "443"
+    basePath: "/impiloFHIR"
+    responseTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "fakeclient"
+    domain: "lhc"
+    username: "mutesoftnonpro"
+    password: "1Health@1234"
+        
+  workflow:
+    protocol: "HTTPS"
+    host: "10.10.31.6"
+    port: "443"
+    basePath: "/impiloFHIR"
+    responseTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "fakeclient"
+    domain: "lhc"
+    username: "mutesoftnonpro"
+    password: "1Health@1234"
+
+sfdc:
+  keystore:
+    alias: "ISLocal"
+    path: "keystore/ISLocal.jks"
+  resource:
+    Organization:  
+      location: "admin"
+      blockSize: "75"
+    Location:  
+      location: "admin"
+      blockSize: "75"     
+    Practitioner:  
+      location: "admin"
+      blockSize: "75" 
+    Patient:  
+      location: "admin"
+      blockSize: "75" 
+    RelatedPerson:  
+      location: "admin"
+      blockSize: "75" 
+    Encounter:  
+      location: "admin"
+      blockSize: "75" 
+    Observation:  
+      location: "diagnostic"
+      blockSize: "75" 
+    Procedure:  
+      location: "clinical"
+      blockSize: "75" 
+    Condition:  
+      location: "clinical"
+      blockSize: "75" 
+
+  administration:
+    host: "sit-s-api-sfdc-core-administration-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "60000"
+    idleTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+
+  clinical:
+    host: "sit-s-api-sfdc-core-clinical-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "60000"
+    idleTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+  
+  diagnostic:
+    host: "sit-s-api-sfdc-core-diagnostics-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "60000"
+    idleTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+  
+  medication:
+    host: "sit-s-api-sfdc-core-medication-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "60000"
+    idleTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+
+  workflow:
+    host: "sit-s-api-sfdc-core-workflow-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "60000"
+    idleTimeout: "60000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+    
+  bundle:
+    host: "sit-s-api-sfdc-core-bundle-v1"
+    port: "443"
+    protocol: "HTTPS"
+    basepath: "/api"
+    responseTimeout: "600000"
+    reconnection:
+      frequency: "2000"
+      attempts: "2"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+
+mappings:
+  organizationAffiliation:
+    role: "Administrator-Scheme"      

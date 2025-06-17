@@ -1,7 +1,0 @@
-%dw 2.0
-
-type auto_43ecd800_278c_4d82_aa36_8bf9f1b74499_Output_Variables_rootMessage = {|
-  payload: Any, 
-  attributes: Null
-|} {"typeId": "org.mule.runtime.api.message.Message"}
-

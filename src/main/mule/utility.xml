@@ -1,150 +1,223 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
 	<os:config name="ObjectStore_Config" doc:name="ObjectStore Config" doc:id="3cb10721-503f-4553-9da5-55b0b1a455e6" />
-	<os:object-store name="Processor_Object_Store" doc:name="Object store" doc:id="b5232785-e783-4264-a3b4-42c6987d4633" persistent="false" entryTtl="10" entryTtlUnit="DAYS" expirationInterval="10" expirationIntervalUnit="DAYS" config-ref="ObjectStore_Config" />
-	<flow name="utility-is-resource-stopped" doc:id="d7754542-4cc2-4d27-aba7-ad046cfd0f8c" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="334059c0-08be-4e0d-8f64-ae4a04c741a2" key="status" objectStore="Processor_Object_Store" target="status" >
+	<os:object-store name="Processor_Object_Store" doc:name="Object store" doc:id="b5232785-e783-4264-a3b4-42c6987d4633" entryTtl="10" entryTtlUnit="DAYS" expirationInterval="10" expirationIntervalUnit="DAYS" config-ref="ObjectStore_Config" />
+	<sub-flow name="utility-archive-status" doc:id="0d1650f1-48b1-4b10-a5e3-643f14a36a18">
+		<os:retrieve doc:name="Retrieve Status" doc:id="856fdf94-d18a-458b-b99d-35970fd812c5" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0
 output application/json
 ---
-[]]]]></os:default-value>
+{}]]]></os:default-value>
 		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;output application/java&#10;var resourceStatus = (vars.status default []) filter ((c) -&gt; c.resourceType == vars.resourceType) &#10;---&#10;if(isEmpty(resourceStatus) == 0 or resourceStatus.status != 'Running')&#10;	true&#10;else&#10;	false]" doc:name="Set Payload" doc:id="a253f338-e47d-410d-b866-971d2f9cf6bf" />
-	</flow>
-	<flow name="utility-set-process-start" doc:id="095a11e8-4628-4255-a902-5418de3e0e44" >
-		<set-variable value='#[%dw 2.0&#10;output application/java&#10;var processStatus = vars.status filter ((item,index) -&gt; item.resourceType != "Process")&#10;---&#10;payload.date_from]' doc:name="Set From Timestamp" doc:id="c5de11f7-2790-4372-8b1c-d66308fa029a" variableName="process.timestamp.from" />
-		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_to]" doc:name="Set To Timestamp" doc:id="da4442a6-2068-4b58-9774-e6344c0cfee1" variableName="process.timestamp.to" />
-		<os:retrieve doc:name="Retrieve Status" doc:id="efdd4d42-5981-4a87-b487-927241ced48b" key="status" target="status" objectStore="Processor_Object_Store">
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
+		<os:retrieve doc:name="Retrieve Status History" doc:id="dc011d06-7929-432f-a612-fe9e8de9471e" key="statusHistory" objectStore="Processor_Object_Store" target="statusHistory" >
+			<os:default-value ><![CDATA[#[output application/json
 ---
 []]]]></os:default-value>
 		</os:retrieve>
-		<flow-ref doc:name="Validate Processor Start" doc:id="d23c9835-655d-4d84-bde4-565e21dbcbd3" name="utility-validate-process-start"/>
-		<os:store doc:name="Initialize Status" doc:id="ee2fcfa9-c324-490a-baf3-545ebbfdfdce" key="status" objectStore="Processor_Object_Store">
+		<os:store doc:name="Store Status History" doc:id="20317d72-b405-4db1-8502-31220a2a8e37" key="statusHistory" objectStore="Processor_Object_Store" >
 			<os:value ><![CDATA[#[%dw 2.0
+import archiveProcess from dwl::Status
 output application/json
 ---
-[{
-  "resource": "Process",
-  "date_from": vars."process.timestamp.from",
-  "date_To": vars."process.timestamp.to",
-  "status": "Running",
-  "sequence": if(isEmpty(payload.include default [])) 
-  		(vars.processSequence filter (c) -> payload.include contains c) 
-  	else if(isEmpty(payload.include default [])) 
-  		(vars.processSequence filter (c) -> !(payload.include contains c))
-  	else vars.processSequence,
-  "include": payload.include default [],
-  "exclude": payload.exclude default [],
-}]]]]></os:value>
+archiveProcess(vars.status, vars.statusHistory)]]]></os:value>
 		</os:store>
-	</flow>
-	<flow name="utility-set-resource-start" doc:id="cb9b6ff5-158b-4787-a9eb-a2ae73c7c82a" >
-		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_from]" doc:name="Set From Timestamp" doc:id="7f30ac99-07d1-488b-a202-7b7b573756d4" variableName="process.timestamp.from" />
-		<set-variable value="#[%dw 2.0&#10;output application/java&#10;---&#10;payload.date_To]" doc:name="Set To Timestamp" doc:id="55ed9703-bfcb-41f4-a52a-49b92300330c" variableName="process.timestamp.to" />
-		<set-variable value="1" doc:name="Set Page Offset" doc:id="e0b38c36-0a47-41c6-badc-0cd3ceb4bc43" variableName="pageOffset"/>
-		<os:retrieve doc:name="Retrieve Status" doc:id="fd34fe7f-869a-4b60-b51d-5af586e84d76" key="status" objectStore="Processor_Object_Store" target="status" >
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
+	</sub-flow>
+	<sub-flow name="utility-set-process-start" doc:id="e23c4f33-6568-4823-b766-ddece5cf3445">
+		<os:retrieve doc:name="Retrieve Status History" doc:id="709da1e2-24f6-4f19-b141-dc1be79bae09" key="statusHistory" objectStore="Processor_Object_Store" target="statusHistory">
+			<os:default-value><![CDATA[#[output application/json
 ---
 []]]]></os:default-value>
 		</os:retrieve>
-		<flow-ref doc:name="Validate Resource Start" doc:id="5f2d1f43-d6e4-496c-99fb-45d03de2e853" name="utility-validate-resource-start" />
-		<os:store doc:name="Initialize Status" doc:id="4f627f18-1ed7-4c13-bb49-b9af43d9fe37" key="status" objectStore="Processor_Object_Store" >
+		<os:store doc:name="Initialize Process Status" doc:id="ee2fcfa9-c324-490a-baf3-545ebbfdfdce" key="status" objectStore="Processor_Object_Store">
+			<os:value><![CDATA[#[%dw 2.0
+import newProcess from dwl::Status
+output application/json
+---
+newProcess(vars.statusHistory,vars.'process.timestamp.from', vars.'process.timestamp.to',[],[])]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-set-process-complete" doc:id="9046a883-bed3-41be-81ce-c949a82c0eac">
+		<logger level="DEBUG" doc:name="Logger" doc:id="5d030b7d-9660-411c-8161-d1c4a060fe00" message='#["Process complete " ++ vars.resourceType]' category="Contained" />
+		<os:retrieve doc:name="Retrieve Status" doc:id="ad419413-817d-46dc-832b-a1c4f99a1846" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="09d75bc8-c920-47f6-9a4d-3bd2540cc64c" key="status" objectStore="Processor_Object_Store" >
 			<os:value ><![CDATA[#[%dw 2.0
-import getStatus from dwl::Status
+
+import processComplete from dwl::Status
 
 output application/json
 ---
-(vars.status filter ((i) -> i.resourceType != vars.resourceType)) 
-	<< ((getStatus(vars.status,vars.resourceType) - "status") ++ {"status": "Running"})]]]></os:value>
+processComplete(vars.status)]]]></os:value>
 		</os:store>
-	</flow>
-	<flow name="utility-validate-process-start" doc:id="76a35cb9-be3b-48ad-8dcc-b84f64abad92" >
-		<set-variable value='#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.status filter ((item,index) -&gt; item.status == "Running")) default []]' doc:name="Get Running Processes" doc:id="95520391-623e-4386-9129-a131fa6c0586" variableName="activeProcesses"/>
-		<choice doc:name="Choice" doc:id="36188994-6247-4ad6-a5a3-f78791a9a0a1" >
-			<when expression="#[sizeOf(vars.activeProcesses) &gt; 0]">
-				<raise-error doc:name="Raise error : Active Processes" doc:id="ea57f8d1-4cbd-4fe1-aa23-4870fe7d7250" type="PROCESS:ACTIVE" description="There are currently running active processes. Cannot start"/>
+		<flow-ref doc:name="utility-archive-status" doc:id="46dad6e3-5011-4760-a279-7ae3f76a6fb4" name="utility-archive-status" />
+	</sub-flow>
+	<sub-flow name="utility-set-process-error" doc:id="e2b4c397-647a-4b92-b120-a8f0a116b6a7">
+		<os:retrieve doc:name="Retrieve Status" doc:id="bf5ffedb-38bd-4743-8746-7c5d88f3ecdc" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="ef191958-bfe3-4ddf-a3ce-5bbea8a0355d" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import processError from dwl::Status
+output application/json
+---
+processError(vars.status)]]]></os:value>
+		</os:store>
+		<flow-ref doc:name="utility-archive-status" doc:id="d90c90db-53e3-4493-b5a9-04ec3f374312" name="utility-archive-status" />
+	</sub-flow>
+	<sub-flow name="utility-set-process-stop" doc:id="56ba52a1-5ce5-43d8-a8c2-c9dce06f85bc">
+		<os:retrieve doc:name="Retrieve Status" doc:id="acc16cd7-8f99-48b5-b7c6-34d6ab04203e" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="f05ba881-e574-4632-95f5-1b0055a99d33" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import  processStop from dwl::Status
+output application/json
+---
+processStop(vars.status)]]]></os:value>
+		</os:store>
+		<flow-ref doc:name="utility-archive-status" doc:id="b39a3082-0e3a-4104-bd49-7dae96d8f945" name="utility-archive-status" />
+	</sub-flow>
+	<sub-flow name="utility-set-resource-start" doc:id="ff724143-9ed7-40bf-8f08-bc7adcf86953">
+		<os:retrieve doc:name="Retrieve Status" doc:id="78a2238c-85bb-458d-abb3-add04c87ee40" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="f9dcf46a-c9dc-476d-914c-49aa34fb2c42" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+
+import newResource, addResource from dwl::Status
+
+output application/json
+---
+addResource(vars.status,newResource(vars.resourceType, vars.status.dates.from, vars.status.dates.to, [], Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize')))]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-update-resource-rows" doc:id="a5a384f6-2dec-4a45-a1c7-f09fe4648566">
+		<logger level="DEBUG" doc:name="Logger" doc:id="62d3b2c8-1e51-4784-abe1-3e1be39075d9" message='#["Update Rows " ++ vars.resourceType]' category="Contained" />
+		<os:retrieve doc:name="Retrieve Status" doc:id="2ae1c2ff-6c40-4194-92b9-2ae8938c956e" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="3e3ca2d6-dd16-4ecb-88ae-33d2c21c1972" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import updateResourceRows from dwl::Status
+output application/json
+---
+updateResourceRows(vars.status, vars.resourceType,vars.resourceCount, vars.currentProcessed,vars.currentSkipped)]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-set-contained-values" doc:id="1ede1973-383d-45cd-83d9-8cb2958f3def">
+		<os:retrieve doc:name="Retrieve Status" doc:id="4e802123-d0b9-489f-a692-ce312d168f76" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="c9fcb3c4-8b04-448b-943b-966b376500f8" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import addContained from dwl::Status
+output application/json
+---
+addContained(vars.status, vars.containedBy, vars.resourceType, vars.currentProcessed,vars.currentSkipped,Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize'))]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-set-resource-complete" doc:id="39b5c523-7946-41e9-8679-a9476100e220">
+		<logger level="DEBUG" doc:name="Logger" doc:id="c4a28814-5498-49e3-90fb-c6260c52085b" message='#["Resource complete " ++ vars.resourceType]' category="Contained" />
+		<os:retrieve doc:name="Retrieve Status" doc:id="a9208d7f-b5ac-4269-b99d-699cccfd9154" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="75f4fa37-3b48-4eef-9dac-5d3e9bc22ee7" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import resourceComplete from dwl::Status
+output application/json
+---
+resourceComplete(vars.status, vars.resourceType)]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-set-resource-error" doc:id="b4bba622-74c9-4c88-863d-02a619755bce">
+		<os:retrieve doc:name="Retrieve Status" doc:id="15bb9f1d-1d0a-40b8-9fbe-1fd1dcecb036" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="b2926ef2-acd4-4384-90f4-7b420cb8ea75" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import resourceError from dwl::Status
+output application/json
+---
+resourceError(vars.status, vars.resourceType)]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-set-resource-stop" doc:id="c317fadb-fde3-48a0-b39f-af754d5bb3ef">
+		<os:retrieve doc:name="Retrieve Status" doc:id="e9a1ecb0-d4c1-4cee-a640-233287b08cb4" key="status" objectStore="Processor_Object_Store" target="status" >
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<os:store doc:name="Store Status" doc:id="093ded6e-2be6-4dfb-90fe-d7a1dbfb9f87" key="status" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[%dw 2.0
+import resourceStop from dwl::Status
+output application/json
+---
+resourceStop(vars.status, vars.resourceType)]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-validate-process-start" doc:id="d7a4aa00-75c0-4ae7-a081-5f1a2e8695bd">
+		<set-variable value='#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.status filter ((item,index) -&gt; item.status == "Running")) default []]' doc:name="Get Running Processes" doc:id="3b59f0aa-7dba-4159-ba89-12f3d3f8da06" variableName="activeProcesses" />
+		<choice doc:name="Choice" doc:id="a9184c4e-56de-444f-9fc5-e5392ab3f5b1" >
+			<when expression="#[sizeOf(vars.activeProcesses) &gt; 0]" >
+				<raise-error doc:name="Raise error : Active Processes" doc:id="4cdf8afc-1631-4db3-9307-7b270c173f73" type="PROCESS:ACTIVE" description="There are currently running active processes. Cannot start" />
 			</when>
 		</choice>
-		<flow-ref doc:name="utility-validate-process-start" doc:id="aff0e2c5-90bd-499d-9cf7-803b39c71e8c" name="utility-validate-process-start"/>
-	</flow>
-	<flow name="utility-validate-resource-start" doc:id="a4906deb-db2d-4f1e-9105-9bf1686dc9a6" >
-		<set-variable value='#[%dw 2.0&#10;import getStatus from dwl::Status&#10;output application/json&#10;---&#10;(vars.status filter ((item,index) -&gt; (item.status == "Running" and item.resourceType == vars.resourceType))) default []]' doc:name="Get Running Resource" doc:id="1fb50aa3-ea30-4124-a067-b38eceea0bf5" variableName="activeProcesses" />
-		<choice doc:name="Choice" doc:id="f370545b-3751-40f1-9f51-ffc714f87a80" >
+		<flow-ref doc:name="utility-validate-process-start" doc:id="70d02ce4-7d81-425b-94ae-45dd394d32c9" name="utility-validate-process-start" />
+	</sub-flow>
+	<sub-flow name="utility-validate-resource-start" doc:id="339b99f4-b46f-49c5-af9f-c34148bf68af">
+		<set-variable value='#[%dw 2.0&#10;import getStatus from dwl::Status&#10;output application/json&#10;---&#10;(vars.status filter ((item,index) -&gt; (item.status == "Running" and item.resourceType == vars.resourceType))) default []]' doc:name="Get Running Resource" doc:id="4c019a21-5e04-4dc7-af84-3d82063545d4" variableName="activeProcesses" />
+		<choice doc:name="Choice" doc:id="861bf233-7471-4219-aea9-92612c23f41d" >
 			<when expression="#[!isEmpty(vars.activeProcesses)]" >
-				<raise-error doc:name="Raise error : Active Resource Processes" doc:id="1040f003-c117-4606-883d-f2462f190a98" type="PROCESS:ACTIVE" description="There are currently running active resource. Cannot start" />
+				<raise-error doc:name="Raise error : Active Resource Processes" doc:id="6eade9f1-1ba5-403b-9469-32291989a97a" type="PROCESS:ACTIVE" description="There are currently running active resource. Cannot start" />
 			</when>
 		</choice>
-	</flow>
-	<flow name="utility-update-resource-start" doc:id="c771156d-15ce-4326-b221-9adbbee66030">
-		<set-variable value="#[attributes.uriParams.'resourceType' default 'Unknown']" doc:name="Set Resource Start" doc:id="56149af6-a953-42ab-916b-17325acabe62" variableName="resourceType" />
-		<os:retrieve doc:name="Get SyncStatus" doc:id="10d95073-9899-4f2d-80cb-48424551467d" key="status" objectStore="Processor_Object_Store" target="status">
-			<os:default-value ><![CDATA[[]]]></os:default-value>
-		</os:retrieve>
-		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;(payload filter ((item,index) -&gt; item.resourceType != vars.resourceType)) &lt;&lt; {&#10;  &quot;resourceType&quot;: vars.resourceType,&#10;  &quot;date_from&quot;: vars.&quot;process.timestamp.from&quot;,&#10;  &quot;date_To&quot;: vars.&quot;process.timestamp.to&quot;,&#10;  &quot;status&quot;: &quot;Running&quot;,&#10;  &quot;rows&quot;: {&#10;    &quot;total&quot;: 0,&#10;    &quot;processed&quot;: 0,&#10;    &quot;blockSize&quot;: Mule::p('emr.resource.' ++ vars.resourceType ++ '.blockSize') default 0&#10;  }&#10;}]" doc:name="Set SyncStatus" doc:id="41763e8d-1e90-414c-86ae-183a461254de" variableName="status"/>
-		<os:store doc:name="Update Status" doc:id="68390093-61ae-4764-b97a-ffbb20834937" key="#[vars.status]" objectStore="Processor_Object_Store">
-		</os:store>
-	</flow>
-	<flow name="utility-get-resource-status" doc:id="4126ff04-c03a-4eb3-8eb8-7680fd3c3b49" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="eef0d5f5-30ad-4509-aa3d-dee10978782e" key="status" objectStore="Processor_Object_Store" target="status" >
-			<os:default-value ><![CDATA[#[%dw 2.0
+	</sub-flow>
+	<sub-flow name="utility-get-status-history" doc:id="37005cb0-ae92-46ef-bb97-510c12954c14" >
+		<os:retrieve doc:name="Retrieve Status History" doc:id="bd38b248-aa1a-4703-88e0-02221ff97e05" key="statusHistory" objectStore="Processor_Object_Store">
+			<os:default-value><![CDATA[#[%dw 2.0
 output application/json
 ---
-[]]]]></os:default-value>
+{}]]]></os:default-value>
 		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import getStatus from dwl::Status&#10;output application/json&#10;---&#10;getStatus(vars.status,vars.resourceType)]" doc:name="Set Payload" doc:id="058119e2-1726-433b-8cf6-73211b8f2244" />
-	</flow>
-	<flow name="utility-get-process-status" doc:id="b8189823-3552-4461-bbcf-b1859db2e100" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="1d16320b-74c8-496c-ac40-bfdcf1348e19" key="status" objectStore="Processor_Object_Store" target="status" >
-			<os:default-value ><![CDATA[#[%dw 2.0
+	</sub-flow>
+	<sub-flow name="utility-get-status" doc:id="cf8cb4c7-e75d-43de-a935-a6321cd2182a" >
+		<os:retrieve doc:name="Retrieve Status" doc:id="0c82168f-55a4-457c-a60c-10435f4abf20" key="status" objectStore="Processor_Object_Store">
+			<os:default-value><![CDATA[#[%dw 2.0
 output application/json
 ---
-[]]]]></os:default-value>
+{}]]]></os:default-value>
 		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import getStatus from dwl::Status&#10;output application/json&#10;---&#10;getStatus(vars.status,'Process')]" doc:name="Set Payload" doc:id="81415811-4b41-43fa-963c-1550a670993f" />
-	</flow>
-	<flow name="utility-update-resource-status" doc:id="7897d4ec-c317-4853-be04-da5f557e4e5c" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="e212a28f-dbb1-4b63-9f22-bdbfae004534" key="status" objectStore="Processor_Object_Store" target="status" >
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import updateStatusRows from dwl::Status&#10;output application/json&#10;---&#10;updateStatusRows(vars.status,vars.resourceType,vars.resourceStatus, vars.resourceTotal, vars.resourceProcessed)]" doc:name="Set Payload" doc:id="50df1eb4-5c48-4a78-9c1d-53057927f1bd" />
-		<os:store doc:name="Store Status" doc:id="990bf2b2-2eee-4742-adc6-7a2d7d36c431" key="status" objectStore="Processor_Object_Store"/>
-	</flow>
-	<flow name="utility-update-resource-post-process" doc:id="64a3b47d-ef59-4025-b53d-52c74fc001a5" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="3a68daa7-b8d4-46de-8e7e-97b45d5e9001" key="status" objectStore="Processor_Object_Store" target="status" >
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import updateStatusRows, getStatus from dwl::Status&#10;output application/json&#10;var sts = getStatus(vars.status,vars.resourceType)&#10;---&#10;updateStatusRows(vars.status,vars.resourceType,sts.status, vars.resourceTotal, sts.rows.processed + vars.resourceCount)]" doc:name="Set Payload" doc:id="60725565-b8b9-446d-bf84-bec353636a52" />
-		<os:store doc:name="Store Status" doc:id="96abdc8a-e3e9-4b79-9453-175316a28528" key="status" objectStore="Processor_Object_Store"/>
-	</flow>
-	<flow name="utility-update-resource-finished" doc:id="cc2f5a19-0155-4c9b-8dec-76a77607e93c" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="22fea633-853d-454c-87d6-7e02495551ef" key="status" target="status" objectStore="Processor_Object_Store">
-			<os:default-value ><![CDATA[#[%dw 2.0
-output application/json
----
-[]]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import updateStatus from dwl::Status&#10;output application/json&#10;---&#10;updateStatus(vars.status,vars.resourceType,'Finished')]" doc:name="Set Payload" doc:id="72de50f3-a11d-44b9-bf84-5f42219bf1c8" />
-		<os:store doc:name="Store Status" doc:id="77c80181-1d8d-46e4-a377-73d39d6ac457" key="status" objectStore="Processor_Object_Store"/>
-	</flow>
-	<flow name="utility-update-process-finished" doc:id="b4b42870-efcf-4b49-8827-72b85da69d7a" >
-		<os:retrieve doc:name="Retrieve Status" doc:id="15fbef3f-16d7-4062-90c1-fe90f70b7d36" key="status" target="status">
-			<os:default-value ><![CDATA[[]]]></os:default-value>
-		</os:retrieve>
-		<set-payload value="#[%dw 2.0&#10;import updateStatus from dwl::Status&#10;output application/json&#10;---&#10;updateStatus(vars.status,'Process','Finished')]" doc:name="Set Payload" doc:id="0933328c-1b60-4906-90e0-7b2a04f16a97" />
-		<os:store doc:name="Store Status" doc:id="eb177e9f-6144-4d9d-ba19-439410b7dfb0" key="status" objectStore="Processor_Object_Store"/>
-	</flow>
+	</sub-flow>
 </mule>

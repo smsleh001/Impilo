@@ -15,6 +15,8 @@ fun globalIdentifier(resource) = do {
 	} 
 }
 
+fun matchIdentifiers(resource, locator) = resource.identifier filter ((i) -> i.'type'.coding[0].system == locator or i.system == locator or i."type".text == locator)
+
 fun getGlobalIdentifier(resource) = do {
     var resourceType = resource.resourceType
 	var identifierConfig = Mule::p('emr.resource.' ++ resourceType ++ '.globalIdentifier')
@@ -23,7 +25,7 @@ fun getGlobalIdentifier(resource) = do {
         if(upper(v) == 'ID')
             [{"value": resource.id}]
         else
-  			resource.identifier filter ((i) -> i.'type'.coding[0].system == v or i.system == v)      
+  			matchIdentifiers(resource, v)
     )))
 	---
     if(isEmpty(identiferObjects))
@@ -64,21 +66,35 @@ fun addLinkIdentifier(payload) = payload - "identifier" ++ ("identifier": payloa
  */
 
 
-fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "id": id } ++ { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ replaceManagingOrganization(identifiersList,replacePartOf(identifiersList,payload.partOf)) ++ (payload - "partOf" - "managingOrganization" - "identifier" - "id")
+fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ (payload - "identifier")
+//fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "id": id } ++ { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ replaceManagingOrganization(identifiersList,replacePartOf(identifiersList,payload.partOf)) ++ (payload - "partOf" - "managingOrganization" - "identifier" - "id")
 
 fun changeResourceContext(payload) = changeResourceContext(payload, [], [], "")
 
+fun getSystem(identifier) = if(!isEmpty(identifier.system))
+    identifier.system
+else if(!isEmpty(identifier.'type'.coding[0].system))
+    identifier.'type'.coding[0].system
+else
+    identifier."type".text
+
 fun doIdentifiers(removeList, payload) = do {
 	var sourceSystemName = Mule::p('emr.sourceSystem')
-    var remList = removeList ++ ['urn:custom:sourcesystem:fhirid','urn:custom:global:id' ]
     ---
-    ([ globalIdentifier(payload),
-        {
-            "use": "usual",
-            "system": "urn:custom:sourcesystem:fhirid",
-            "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ payload.id
-        }
-    ] ) //++ ((payload.identifier default []) distinctBy ((item, index) -> item.system ++ item.value))) 
+    flatten(([] ++	
+    	if (payload.resourceType == "Organization" or payload.resourceType == "Location" or payload.resourceType == "Coverage")
+    		[]
+    	else 
+    		[
+    			globalIdentifier(payload),
+	            {
+	                "use": "usual",
+	                "system": "urn:custom:sourcesystem:fhirid",
+	                "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ payload.id
+	            }
+	        ]
+        
+    ) << ((payload.identifier filter ((ident) -> !isEmpty(getSystem(ident))) default []) distinctBy ((item, index) -> getSystem(item) ++ item.value)))
 }
 
 fun replacePartOf(identifiersList, partOfBody) = do {
@@ -91,6 +107,15 @@ fun replacePartOf(identifiersList, partOfBody) = do {
         }
     }
 }
+
+fun partOf(resource, system, value) = if(isWard(resource)) {
+	"partOf": {
+		"type": system,
+		"reference": value
+	} 
+} else if(resource.partOf?) {
+    "partOf" : resource.partOf
+} else {}
 
 fun replaceManagingOrganization(identifiersList, payload) = do {
 	if(payload.managingOrganization != null)(
@@ -114,3 +139,5 @@ fun buildManaginOrganization(identifiersList, payload) = do {
 	    },
     }
 }
+
+fun isWard(resource) = resource.physicalType.coding[0].display == "Ward"

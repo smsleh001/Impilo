@@ -3,7 +3,7 @@ Impilo:
     type:
       coding:
         code:
-          prov: 'Provider/Facility'
+          prov: 'Facility'
           V9: Version 9
   Location:
     address:

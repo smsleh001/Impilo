@@ -1,0 +1,99 @@
+{
+  "status": "Complete",
+  "include": [],
+  "exclude": [],
+  "dates": {
+    "from": "2010-10-10T00:00:00Z",
+    "to": "2010-10-11T00:00:00Z"
+  },
+  "duration": {
+    "start": "2023-07-25T00:00:00Z",
+    "end": "2023-07-25T00:01:10Z",
+    "seconds": 70
+  },
+  "resources": [
+    {
+      "status": "Complete",
+      "resourceType": "Organization",
+      "dates": {
+        "from": "2010-10-10T12:00:00Z",
+        "to": "2010-10-11T12:00:00Z"
+      },
+      "duration": {
+        "start": "2023-07-25T00:00:00Z",
+        "end": "2023-07-25T00:01:10Z",
+        "seconds": 70
+      },
+      "rows": {
+        "total": 10,
+        "processed": 10,
+        "skipped": 1,
+        "blockSize": 75
+      },
+      "contained": [
+        
+      ]
+    },
+    {
+      "status": "Complete",
+      "resourceType": "Location",
+      "dates": {
+        "from": "2010-10-10T12:00:00Z",
+        "to": "2010-10-11T12:00:00Z"
+      },
+      "duration": {
+        "start": "2023-07-25T00:00:00Z",
+        "end": "2023-07-25T00:01:10Z",
+        "seconds": 70
+      },
+      "rows": {
+        "total": 20,
+        "processed": 20,
+        "skipped": 2,
+        "blockSize": 75
+      },
+      "contained": [
+        
+      ]
+    },
+    {
+      "status": "Complete",
+      "resourceType": "Encounter",
+      "dates": {
+        "from": "2010-10-10T12:00:00Z",
+        "to": "2010-10-11T12:00:00Z"
+      },
+      "duration": {
+        "start": "2023-07-25T00:00:00Z",
+        "end": "2023-07-25T00:01:10Z",
+        "seconds": 70
+      },
+      "rows": {
+        "total": 10,
+        "processed": 10,
+        "skipped": 1,
+        "blockSize": 75
+      },
+      "contained": [
+        {
+          "resourceType": "Observation",
+          "rows": {
+            "processed": 20,
+            "skipped": 2,
+            "duration": 200,
+            "blockSize": 75
+          }
+        },
+        {
+          "resourceType": "Procedure",
+          "rows": {
+            "processed": 10,
+            "skipped": 1,
+            "duration": 100,
+            "blockSize": 75
+          }
+        }
+      ]
+    }
+  ]
+}

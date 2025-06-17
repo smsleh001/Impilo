@@ -1,3 +1,10 @@
 {
-  "minMuleVersion": "4.4.0"
+  "minMuleVersion": "4.6.0",
+  	"secureProperties": [
+  	"secure::mq.global.clientSecret",
+  	"secure::emr.admin.clientSecret",
+  	"secure::sfdc.keystore.password",
+  	"secure::sfdc.administration.clientSecret",
+  	"secure::sfdc.bundle.clientSecret"
+  ]
 }

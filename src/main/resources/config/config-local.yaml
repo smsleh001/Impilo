@@ -8,7 +8,7 @@ api:
 hc:
  logger:
   package: "com.lifehealthcare.sync"
-
+  
 http:
   host: "0.0.0.0"
   port: "8081"
@@ -24,52 +24,70 @@ https:
     port: "8092"
   entryPath: "/api/"
   defaultRecoredLimit: "20" 
+  
+skipWrite: "false"
 
+mq:
+  global:
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/db1a20cf-21c8-4b37-bbcc-3b4e5096437f"
+    clientId: "ce73176cb7034495a2fd5fdc4f4eeaef"
+  queues:
+    bundle: "uat-impiloQueue"
+  publishError:
+    name: "uat-global-error-queue"
+
+schedule:
+  disable: "false"
+  frequency: "30"
+  startDelay: "0"
+  
 process:
   defaults:
-    fromDate: "2020-01-01T00:00:00"  
+    fromDate: "2025-05-15T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    blockSize: "40"
+    timeout: "6"
+  retries:
+    read: "3"
+    write: "3"
   sequence: 
     - "Organization"
     - "Location"
     - "Practitioner"
+    - "PractitionerRole"
     - "Patient"
-    - "RelatedPerson"
+    - "Consent"
     - "Encounter"
-    
+#  additional:
+#    Encounter:
+#    - "Condition"
   transform:
     Organization:  
-      function: ""
+      function: "transform"
     Location:
-      function: ""
+      function: "transform"
     Practitioner:  
-      function: ""
+      function: "transform"
+    PractitionerRole:  
+      function: "transform"
     Patient:  
-      function: ""
+      function: "transform"
     RelatedPerson:  
-      function: ""
+      function: "transform"
     Encounter:  
-      function: ""
-            
-  additional:
-    Organization:  
-      function: ""
-      resourceType: ""
-    Location:
-      function: ""
-      resourceType: ""
-    Practitioner:  
-      function: ""
-      resourceType: ""
-    Patient:  
-      function: ""
-      resourceType: ""
-    RelatedPerson:  
-      function: ""
-      resourceType: ""
-    Encounter:  
-      function: ""
-      resourceType: ""
-      
+      function: "transform"
+    InsurancePlan:  
+      function: "transform"
+    Observation:  
+      function: "transform"
+    Coverage:  
+      function: "transform"
+
+  contains:   
+    Encounter:    
+#      - "Observation"
+      - "Coverage"
+      - "RelatedPerson"
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
   sourceSystem: "impilo"
@@ -79,116 +97,126 @@ emr:
     alias: "ISLocal"   
     path: "keystore/ISLocal.jks"
     password: "changeit"
+  filters:
+    Encounter:
+      participant: "Member,Guarantor"
     
   resource:
     parameters:
-      pageOffset: "_offset"
+      pageOffset: "_getpageoffset"
       pageSize: "_count"   
       lastModifiedDateTime: "last-updated"
     Organization:  
       location: "admin"
-      blockSize: "75"
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-code"
+      blockSize: "40"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
     Location:  
       location: "admin"
-      blockSize: "75"    
-      globalIdentifier: "id" 
+      blockSize: "50"    
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
+      selectIdentifier: "id"
+#      sequence: 
+#        - "type=Ward"
+#        - "type=Room"
+#        - "type=Bed"
     Practitioner:  
       location: "admin"
+      blockSize: "200"
+      globalIdentifier: "http://lifehealthcare.impilo.practitioner-governing-body-identity"
+      selectIdentifier: "id"
+    PractitionerRole:  
+      location: "admin"
       blockSize: "75"
-      globalIdentifier: "id"
+      globalIdentifier: "id,urn:custom:global:id"
+      selectIdentifier: "id"
     Patient:  
       location: "admin"
       blockSize: "75" 
-      globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      globalIdentifier: "urn:custom:global:id,http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      selectIdentifier: "id"
     RelatedPerson:  
       location: "admin"
       blockSize: "75" 
       globalIdentifier: "http://lifehealthcare.impilo.south-african-id,http://lifehealthcare.impilo.passport"
+      selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
     Encounter:  
       location: "admin"
       blockSize: "75" 
+      globalIdentifier: "id,http://lifehealthcare.impilo.visit-number"
+      selectIdentifier: "id"
+    Observation:
+      location: "admin"
+      blockSize: "75" 
       globalIdentifier: "id"
-  
+      selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
+    Coverage:
+      location: "finance"
+      blockSize: "75" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+      sequence: 
+        - "encounter=@selectList@"
+    Condition:
+      location: "clinical"
+      blockSize: "75" 
+      globalIdentifier: "id"  
+      selectIdentifier: "id"  
+      sequence: 
+        - "encounter=@selectList@"
+    Procedure:
+      location: "clinical"
+      blockSize: "75" 
+      globalIdentifier: "id"    
+      selectIdentifier: "id"  
+      sequence: 
+        - "encounter=@selectList@"
+    Consent:  
+      location: "admin"
+      blockSize: "50" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+    InsurancePlan:  
+      location: "finance"
+      blockSize: "50" 
+      globalIdentifier: "id"
+      selectIdentifier: "id"
+              
   admin:  
     protocol: "HTTPS"
-    host: "10.10.31.6"
+    host: "FHIRUat.lifehealthcare.co.za"
     port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
+    basePath: "/ImpiloFHIR"
+    responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "6e9e22ea-d9ce-49db-8eec-81ccc169e42f"
+    tokenUrl: "https://login.microsoftonline.com/3a42c046-f0f6-4767-874d-1a61ada1c27f/oauth2/v2.0/token"
+    scopes: "api://cd514609-ca57-45e0-b402-30b42a08ca68/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
     password: "1Health@1234"
-  
-  clinical:
-    protocol: "HTTPS"
-    host: "10.10.31.6"
-    port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-    domain: "lhc"
-    username: "mutesoftnonpro"
-    password: "1Health@1234"
-  
-  diagnostic:
-    protocol: "HTTPS"
-    host: "10.10.31.6"
-    port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-    domain: "lhc"
-    username: "mutesoftnonpro"
-    password: "1Health@1234"
-      
-  medication:
-    protocol: "HTTPS"
-    host: "10.10.31.6"
-    port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-    domain: "lhc"
-    username: "mutesoftnonpro"
-    password: "1Health@1234"
-        
-  workflow:
-    protocol: "HTTPS"
-    host: "10.10.31.6"
-    port: "443"
-    basePath: "/impiloFHIR"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-    domain: "lhc"
-    username: "mutesoftnonpro"
-    password: "1Health@1234"
+    
 
 sfdc:
+  keystore:
+    alias: "ISLocal"
+    path: "keystore/ISLocal.jks"
   resource:
     Organization:  
       location: "admin"
-      blockSize: "75"
+      blockSize: "40"
     Location:  
       location: "admin"
-      blockSize: "75"     
+      blockSize: "50"     
     Practitioner:  
+      location: "admin"
+      blockSize: "75" 
+    PractitionerRole:  
       location: "admin"
       blockSize: "75" 
     Patient:  
@@ -200,59 +228,43 @@ sfdc:
     Encounter:  
       location: "admin"
       blockSize: "75" 
-
+    Observation:  
+      location: "diagnostic"
+      blockSize: "75" 
+    Procedure:  
+      location: "clinical"
+      blockSize: "75" 
+    Condition:  
+      location: "clinical"
+      blockSize: "75"
+    InsurancePlan:  
+      location: "finance"
+      blockSize: "75"
+    Coverage:  
+      location: "finance"
+      blockSize: "75"
+            
   administration:
-    host: "dev-s-api-sfdc-core-administration-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "8082"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-administration-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
-    responseTimeout: "60000"
+    responseTimeout: "120000"
+    idleTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
+    identifierCarePlanFilter: "true"
+    identifierCareProgramFilter: "Renal,Maternity"
 
-  clinical:
-    host: "dev-s-api-sfdc-core-clinical-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "8082"
-    protocol: "HTTPS"
+  bundle:
+    host: "uat-s-api-sfdc-core-bundle-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
-    responseTimeout: "60000"
+    responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "fakeclient"
-  
-  diagnostic:
-    host: "dev-s-api-sfdc-core-diagnostics-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "8082"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-  
-  medication:
-    host: "dev-s-api-sfdc-core-medication-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "8082"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-
-  workflow:
-    host: "dev-s-api-sfdc-core-workflow-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "8082"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "fakeclient"
-    
+    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
