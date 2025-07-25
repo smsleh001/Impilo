@@ -194,7 +194,7 @@ emr:
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "6e9e22ea-d9ce-49db-8eec-81ccc169e42f"
+    clientid: "4223d431-50c0-4044-87a1-0068b076fd83"
     tokenUrl: "https://login.microsoftonline.com/3a42c046-f0f6-4767-874d-1a61ada1c27f/oauth2/v2.0/token"
     scopes: "api://cd514609-ca57-45e0-b402-30b42a08ca68/.default"
     domain: "lhc"
