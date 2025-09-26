@@ -196,9 +196,12 @@ emr:
               
   admin:  
     protocol: "HTTPS"
-    host: "FHIRSit.lifehealthcare.co.za"
+    host: "dazufhirapi01.azure-api.net"
     port: "443"
     basePath: "/ImpiloFHIR"
+    APIKey:
+      primary: "a45ee643d161424ebea61a318a18b420"
+      secondary: "f9c8481540404ef8b0b9897b0d3a4ee8"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"

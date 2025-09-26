@@ -40,6 +40,13 @@ output application/json
 		<set-variable value="#[%dw 2.0&#10;import buildQueryParameters from dwl::ResourceFilter&#10;&#10;var lastUpdateParameter = (Mule::p('emr.resource.parameters.lastModifiedDateTime'))&#10;var queryParams = if(isEmpty(payload.queryParameters)) &quot;&quot; else payload.queryParameters&#10;var stringInputParams = buildQueryParameters(payload.resourceType, payload.inputParameters)&#10;var inputParams = if(isEmpty(stringInputParams)) &quot;&quot; else (if(isEmpty(queryParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ stringInputParams&#10;var fromParameter = if(isEmpty(payload.dates.from)) &quot;&quot; else (if(isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=gt&quot; ++ payload.dates.from default (Mule::p('process.default.fromDate'))&#10;var toParameter = if(isEmpty(payload.dates.to)) &quot;&quot; else (if(isEmpty(fromParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=lt&quot; ++ payload.dates.to&#10;var pageSize = (if(isEmpty(fromParameter) and isEmpty(toParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ (Mule::p('emr.resource.parameters.pageSize')) ++ &quot;=&quot; ++ payload.pageSize&#10;var pageOffset = &quot;&amp;&quot; ++ (Mule::p('emr.resource.parameters.pageOffset')) ++ &quot;=&quot; ++ (if (payload.pageCount &gt; 0) ((payload.pageCount as Number) * (payload.pageSize as Number)) else 0)&#10;var summary = &quot;&amp;_summary=no&quot;&#10;---&#10;    queryParams&#10;    ++ inputParams&#10;    ++ fromParameter &#10;    ++ toParameter&#10;    ++ pageSize&#10;	++ pageOffset&#10;	++ summary]" doc:name="Set Query Parameters" doc:id="51568ba5-35cc-4cf0-8d05-76f056e7be23" variableName="parameters" />
 		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="14b632be-0cb3-4681-90f3-37792efea2eb">
 			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="190d6c53-7f4b-4266-9938-fdb71ece6779" path="#['/' ++ payload.resourceType ++ vars.parameters]" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
+				<http:headers ><![CDATA[#[output application/java
+---
+{
+	"Primary" : p("emr.admin.APIKey.primary"),
+	"Secondary" : p("emr.admin.APIKey.secondary")
+}]]]></http:headers>
+
 		</http:request>
 		</until-successful>
 		<logger level="DEBUG" doc:name="Logger" doc:id="ddbaa9e6-8e52-4700-b624-5aa843bedfe3" message='#["Next page - paremeters :" ++ vars.parameters]' category="Contained"/>
