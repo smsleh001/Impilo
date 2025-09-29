@@ -43,8 +43,7 @@ output application/json
 				<http:headers ><![CDATA[#[output application/java
 ---
 {
-	"Primary" : p("emr.admin.APIKey.primary"),
-	"Secondary" : p("emr.admin.APIKey.secondary")
+	"Ocp-Apim-Subscription-Key" : p("emr.admin.APIKey.primary")
 }]]]></http:headers>
 
 		</http:request>
