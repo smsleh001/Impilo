@@ -244,6 +244,13 @@ output application/json
 	</sub-flow>
 	<sub-flow name="implementation-set-resource-complete" doc:id="4a2ee8ef-65e7-4e92-8e2e-1dcc802f4908" >
 		<flow-ref doc:name="utility-set-resource-complete" doc:id="f43e2516-f3d2-40e9-9c0b-1704da7364d9" name="utility-set-resource-complete" />
+		<choice doc:name="Choice" doc:id="28bf4679-5b7f-4a28-81af-8d180c57b168" >
+			<when expression="#[(vars.nextPageFlag default false)]">
+				<vm:publish queueName="resourceQuery" doc:name="Next page" doc:id="a59b9295-1b88-4609-a7df-28deb81dbcb4" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS" >
+					<vm:content ><![CDATA[#[vars.nextPage]]]></vm:content>
+				</vm:publish>
+			</when>
+		</choice>
 		<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="6fd9246e-4fab-4143-9e1e-884e27fbdd9d" config-ref="VM_Recursive_Config" />
 		<choice doc:name="Choice" doc:id="aaeea4b9-745a-4973-9001-be75c8f8f740" >
 			<when expression="#[isEmpty(vars.queryParameters)]">

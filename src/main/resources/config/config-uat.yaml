@@ -43,7 +43,7 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2025-10-06T00:00:00" 
+    fromDate: "2025-03-01T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40"
     timeout: "6"
@@ -245,9 +245,9 @@ sfdc:
       blockSize: "75"
     
   administration:
-    host: "uat-s-api-sfdc-core-administration-v1"
-    port: "8081"
-    protocol: "HTTP"
+    host: "uat-s-api-sfdc-core-administration-v1-19ia5u.internal-j1jf81.irl-e1.eu1.cloudhub.io"
+    port: "443"
+    protocol: "HTTPS"
     basepath: "/api"
     responseTimeout: "120000"
     idleTimeout: "60000"

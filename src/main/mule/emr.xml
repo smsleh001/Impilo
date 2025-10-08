@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
-http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
 	<flow name="emr-process-resource-block" doc:id="10c4c164-13c4-4921-a7c8-a53b1be29fa9">
 		<set-variable value="#[payload]" doc:name="Store input payload" doc:id="a8a41b41-d4de-485d-ab38-312bd6baff39" variableName="inputPayload"/>
 		<set-variable value="0" doc:name="Init queryPage" doc:id="6eddc1f8-4691-4f64-b74e-8378c5627b1e" variableName="queryPage"/>
@@ -53,7 +54,9 @@ output application/json
 				<when expression='#[(!isEmpty(payload.link filter ((item) -&gt; item.relation == "next")))]'>
 				<ee:transform doc:name="Restore input payload" doc:id="74c7eadb-34c7-45d8-a316-4ab6dd99cf98">
 					<ee:message>
-						<ee:set-payload ><![CDATA[%dw 2.0
+					</ee:message>
+					<ee:variables >
+						<ee:set-variable variableName="nextPage" ><![CDATA[%dw 2.0
 output application/json
 ---
 vars.inputPayload - "pageCount" - "resultList"
@@ -64,13 +67,20 @@ vars.inputPayload - "pageCount" - "resultList"
 ++
 {
 	"resultList": ((vars.inputPayload.resultList default []) ++ payload.entry)
-}]]></ee:set-payload>
-					</ee:message>
-					<ee:variables >
+}]]></ee:set-variable>
+						<ee:set-variable variableName="nextPageFlag" ><![CDATA[true]]></ee:set-variable>
+
 					</ee:variables>
 				</ee:transform>
-				<vm:publish queueName="resourceQuery" doc:name="Next page" doc:id="fed29805-8a7c-4256-a8d5-07e42d676cc2" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS"/>
-			</when>
+				<!-- [STUDIO:"Set Payload as resultList"]<set-payload value="#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;(vars.inputPayload.resultList default [&#93;) ++ payload.entry&#93;" doc:name="Set Payload as resultList" doc:id="fb1bf8a9-863f-416a-86b9-71927171d56d" /> [STUDIO] -->
+				<!-- [STUDIO:"Next batch"]<vm:publish queueName="resourceQueryNext" doc:name="Next batch" doc:id="53a9999a-26d7-4ad8-9a1c-9bfa9acc256b" config-ref="VM_Recursive_Config" /> [STUDIO] -->
+				<!-- [STUDIO:"Next page"]<vm:publish queueName="resourceQuery" doc:name="Next page" doc:id="fed29805-8a7c-4256-a8d5-07e42d676cc2" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS">
+					<vm:content ><![CDATA[#[vars.nextPage&#93;&#93;&#93;></vm:content>
+				</vm:publish> [STUDIO] -->
+				<set-payload value="#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.inputPayload.resultList default []) ++ payload.entry]" doc:name="Set Payload as resultList" doc:id="fe5f0096-449c-481c-aaca-712e6d626d84" />
+				<vm:publish queueName="resourceQueryNext" doc:name="Next batch" doc:id="3b7b1965-041b-4e25-b4e6-0a8b38f54065" config-ref="VM_Recursive_Config" />
+			
+</when>
 			<otherwise >
 				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.inputPayload.resultList default []) ++ payload.entry]' doc:name="Set Payload as resultList" doc:id="bb7ea964-0e7b-48ff-acfb-f866c9407ad2" />
 				<vm:publish doc:name="Next batch" doc:id="115f34b9-1535-4b8e-9e16-22b641efa539" config-ref="VM_Recursive_Config" queueName="resourceQueryNext"/>
