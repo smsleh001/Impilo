@@ -43,7 +43,7 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2025-05-15T00:00:00" 
+    fromDate: "2025-10-06T00:00:00" 
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
     blockSize: "40"
     timeout: "6"
@@ -190,9 +190,6 @@ emr:
     host: "dazufhirapi01.azure-api.net"
     port: "443"
     basePath: "/ImpiloFHIR"
-    APIKey:
-      primary: "a45ee643d161424ebea61a318a18b420"
-      secondary: "f9c8481540404ef8b0b9897b0d3a4ee8"
     responseTimeout: "600000"
     reconnection:
       frequency: "2000"
@@ -246,7 +243,7 @@ sfdc:
     Coverage:  
       location: "finance"
       blockSize: "75"
-            
+    
   administration:
     host: "uat-s-api-sfdc-core-administration-v1"
     port: "8081"
