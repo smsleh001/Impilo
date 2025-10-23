@@ -181,9 +181,9 @@ emr:
               
   admin:  
     protocol: "HTTPS"
-    host: "FHIR.lifehealthcare.co.za"
+    host: "pazulhcapim01.azure-api.net"
     port: "443"
-    basePath: "/ImpiloFHIR"
+    basePath: "/ImpiloFhirAPI/v4"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
