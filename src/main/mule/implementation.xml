@@ -153,9 +153,10 @@ http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mu
 		<set-variable value="#[Mule::p('process.transform.' ++ vars.resourceType ++ &quot;.function&quot;)]" doc:name="Set Transform Function" doc:id="2591b0ff-be4a-41d2-afbd-d5b00f02a0d7" variableName="transformFunction" />
 		<choice doc:name="Choice" doc:id="fc1b6fdc-53fe-4b00-9a0f-0b982f697af9" >
 			<when expression="#[!isEmpty(vars.transformFunction)]" >
-				<ee:transform doc:name="Transform Message" doc:id="1afabe8f-f035-485f-9518-1173610fa30a" >
-					<ee:message >
-						<ee:set-payload ><![CDATA[%dw 2.0
+				<try doc:name="Try" doc:id="1e430bb8-a957-4703-89fe-fcc052360e6c">
+					<ee:transform doc:name="Transform Message" doc:id="1afabe8f-f035-485f-9518-1173610fa30a">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
 import normalize from dwl::Normalize::NormalizeUtils
 import changeResourceContext from dwl::Context::ContextUtils
 
@@ -164,9 +165,17 @@ output application/json skipNullOn="everywhere"
 changeResourceContext(normalize(payload))]]></ee:set-payload>
 					</ee:message>
 				</ee:transform>
+					<error-handler >
+						<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="e0dfc036-1a3e-47a7-93b1-bf2f925719c1" type="ANY">
+							<logger level="INFO" doc:name="Logger" doc:id="55a8c47a-cd9b-424a-b389-91a1f1f62afc" message='#["Payload malformed"]'/>
+							<set-payload value="#[{}]" doc:name="Set Payload" doc:id="aefb5ee4-7665-4579-8dea-fc9b1518e186" />
+						</on-error-continue>
+					</error-handler>
+				</try>
 				<set-payload value="#[%dw 2.0&#10;import transform from dwl::ResourceTransform&#10;output application/json&#10;---&#10;transform(vars.resourceType, payload)]" doc:name="Apply Configured Transform" doc:id="6ea1a758-39f8-4a97-940a-c006ee815281" />
 				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;&#10;if(payload.resourceType == "Condition" or payload.resourceType == "Procedure")&#10;	payload - "id"&#10;else &#10;	payload]' doc:name="Set Payload" doc:id="c65ca81c-5509-4266-a4f1-e7a5c40a06ac" />
-			</when>
+			
+</when>
 		</choice>
 	</sub-flow>
 	<sub-flow name="implementation-sync-resouce-block-decoupled" doc:id="de5e8782-df3f-4e99-a242-9346456c238e">
@@ -221,14 +230,14 @@ output application/json
 					</when>
 				</choice>
 				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="2077b7b1-8b0d-4164-aa17-4303a5fc1c19" />
-				<logger level="INFO" doc:name="Logger" doc:id="726b99aa-5d8a-443a-b843-9671e10da797" />
 				<choice doc:name="Choice1" doc:id="6adf5f63-b6ee-4396-80a8-866376b1ff85" >
 					<when expression="#[!isEmpty(payload)]" >
 						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="a07ca0da-a8af-46f4-b354-c2cc7992f7e3" variableName="currentProcessed" />
 						<set-variable value="#[output application/java&#10;---&#10;vars.resourceCount - vars.currentProcessed]" doc:name="Set Current Skipped" doc:id="a7efb898-09d1-4ecc-81fd-616f82c18f2f" variableName="currentSkipped" />
 						<flow-ref doc:name="utility-update-resource-rows" doc:id="f2b7fb21-1e17-4f4c-be8c-5d3b0a08ab98" name="utility-update-resource-rows" />
 						<flow-ref doc:name="implementation-sync-resource-process" doc:id="1599d9c6-db56-44ba-b564-68ad96861f4f" name="implementation-sync-resource-process" />
-					</when>
+					
+</when>
 					<otherwise >
 						<set-variable value="#[0]" doc:name="Set Current Processed" doc:id="4190d3e6-5f87-416c-858d-54d9645de390" variableName="currentProcessed" />
 						<set-variable value="#[vars.resourceCount]" doc:name="Set Current Skipped" doc:id="e2dbd353-edd3-467a-9766-070176d8fa99" variableName="currentSkipped" />
@@ -244,11 +253,11 @@ output application/json
 	</sub-flow>
 	<sub-flow name="implementation-set-resource-complete" doc:id="4a2ee8ef-65e7-4e92-8e2e-1dcc802f4908" >
 		<flow-ref doc:name="utility-set-resource-complete" doc:id="f43e2516-f3d2-40e9-9c0b-1704da7364d9" name="utility-set-resource-complete" />
-		<choice doc:name="Choice" doc:id="28bf4679-5b7f-4a28-81af-8d180c57b168" >
-			<when expression="#[(vars.nextPageFlag default false)]">
-				<vm:publish queueName="resourceQuery" doc:name="Next page" doc:id="a59b9295-1b88-4609-a7df-28deb81dbcb4" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS" >
-					<vm:content ><![CDATA[#[vars.nextPage]]]></vm:content>
-				</vm:publish>
+		<flow-ref doc:name="utility-get-next-page-details" doc:id="80bb130a-88b4-4218-836d-d39c437e3333" name="utility-get-next-page"/>
+		<choice doc:name="Next page exists?" doc:id="16729e1c-23ff-40e8-bd26-7e5efe68c7c6" >
+			<when expression="#[vars.nextPageBoolean]">
+				<set-variable value="#[vars.nextPage]" doc:name="Set Next Page Variable" doc:id="920d81de-bcd2-4e75-a4ef-f22277e9c81b" variableName="emrPayload"/>
+				<flow-ref doc:name="Get Next EMR Page" doc:id="dfccfd46-1b0c-40dd-bfd9-3d89edafb7e4" name="emrFlow"/>
 			</when>
 		</choice>
 		<vm:publish queueName="sequenceComplete" doc:name="Publish Sequence Complete" doc:id="6fd9246e-4fab-4143-9e1e-884e27fbdd9d" config-ref="VM_Recursive_Config" />

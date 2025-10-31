@@ -184,13 +184,15 @@ write(payload, "application/json")]]></ee:set-payload>
 						</ee:message>
 					</ee:transform>
 					<until-successful maxRetries="5" doc:name="Until Successful" doc:id="90e21e92-8f9c-4245-b2e6-6bb0f3bf2164" millisBetweenRetries="30000">
-						<anypoint-mq:publish doc:name="Publish" doc:id="31b2ea53-ea4a-407c-bfcd-a5a8068ba5dc" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
+						<!-- [STUDIO:"Publish"]<anypoint-mq:publish doc:name="Publish" doc:id="31b2ea53-ea4a-407c-bfcd-a5a8068ba5dc" config-ref="Anypoint_MQ_Config" destination="${mq.queues.bundle}">
 							<anypoint-mq:body><![CDATA[#[%dw 2.0
 output application/json
----
-read(payload, "application/json")]]]></anypoint-mq:body>
-						</anypoint-mq:publish>
-					</until-successful>
+&#45;&#45;-
+read(payload, "application/json")&#93;&#93;&#93;></anypoint-mq:body>
+						</anypoint-mq:publish> [STUDIO] -->
+						<logger level="INFO" doc:name="Logger" doc:id="be36c35b-0ac8-4bff-9a91-199959b83472" />
+					
+</until-successful>
 				</when>
 			</choice>
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a8c23032-791f-4a3b-8e6e-78eee884f651" />

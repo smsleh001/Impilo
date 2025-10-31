@@ -220,4 +220,21 @@ output application/json
 {}]]]></os:default-value>
 		</os:retrieve>
 	</sub-flow>
+	<sub-flow name="utility-store-next-page" doc:id="4057d593-6aaf-497f-bc3e-11908e8abd7c" >
+		<os:store doc:name="Store nextPage" doc:id="8f72695e-3eaa-42e3-aeee-7be8495ac54d" key="nextPage" objectStore="Processor_Object_Store">
+			<os:value ><![CDATA[#[vars.nextPage]]]></os:value>
+		</os:store>
+		<os:store doc:name="Store nextPageBoolean" doc:id="893d425c-2780-4908-aa2c-1be12d1506d9" key="nextPageBoolean" objectStore="Processor_Object_Store" >
+			<os:value ><![CDATA[#[vars.nextPageBoolean default false]]]></os:value>
+		</os:store>
+	</sub-flow>
+	<sub-flow name="utility-get-next-page" doc:id="aa5808b5-8092-4066-ae0a-6618762eb77a" >
+		<os:retrieve doc:name="Retrieve Next Page" doc:id="5992b1b2-eb39-4db3-a4d4-00cc0eafcb19" key="nextPage" objectStore="Processor_Object_Store" target="nextPage">
+			<os:default-value ><![CDATA[#[""]]]></os:default-value>
+		</os:retrieve>
+		<os:retrieve doc:name="Retrieve Next Page Boolean" doc:id="5c4dd5cd-4071-45d0-b383-0c76de5ec731" key="nextPageBoolean" objectStore="Processor_Object_Store" target="nextPageBoolean" >
+			<os:default-value ><![CDATA[#[false]]]></os:default-value>
+		</os:retrieve>
+	</sub-flow>
+
 </mule>

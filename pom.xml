@@ -10,7 +10,7 @@
 	<!-- Project specific GAV -->
 	<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
 	<artifactId>p-api-fhir-healthcloud-sync</artifactId>
-	<version>1.1.10-SNAPSHOT</version>
+	<version>1.1.12-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 	<name>p-api-fhir-healthcloud-sync</name>
 
@@ -127,12 +127,6 @@
 			<version>1.0.16</version>
 			<classifier>raml</classifier>
 			<type>zip</type>
-		</dependency>
-		<dependency>
-			<groupId>org.mule.connectors</groupId>
-			<artifactId>mule-email-connector</artifactId>
-			<version>1.7.4</version>
-			<classifier>mule-plugin</classifier>
 		</dependency>
 	</dependencies>
 

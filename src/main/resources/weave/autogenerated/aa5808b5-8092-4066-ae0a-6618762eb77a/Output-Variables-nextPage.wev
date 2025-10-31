@@ -1,0 +1,5 @@
+%dw 2.0
+
+type auto_aa5808b5_8092_4066_ae0a_6618762eb77a_Output_Variables_nextPage = {|  |} {"typeId": "java.io.Serializable",
+"typeAlias": "Serializable"}
+
