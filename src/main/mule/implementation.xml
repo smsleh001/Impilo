@@ -168,6 +168,38 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 					<error-handler >
 						<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="e0dfc036-1a3e-47a7-93b1-bf2f925719c1" type="ANY">
 							<logger level="INFO" doc:name="Logger" doc:id="55a8c47a-cd9b-424a-b389-91a1f1f62afc" message='#["Payload malformed"]'/>
+							<ee:transform doc:name="Error Message" doc:id="08817ccf-7fcb-45f6-a8f9-265bee729292" >
+								<ee:message />
+								<ee:variables >
+									<ee:set-variable variableName="errorMessage" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "message": "Failed to process Impilo API Data",
+  "useMessageMapper": true,
+  "identifiers": {
+    "source": "Impilo",
+    "destination": "impiloQueue",
+    "emailDestination": "lehlohonolo.semous@global.ntt"
+  },
+  "errorDetails": [
+    {
+      "message": {
+      	resource: vars.resourceType,
+      	parameters: vars.parameters,
+      	description: "Payload Malformed",
+      	payload: payload,
+      	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
+      	
+      }
+    }
+  ]
+}]]></ee:set-variable>
+								</ee:variables>
+							</ee:transform>
+							<anypoint-mq:publish doc:name="Publish Error" doc:id="909f3b86-7718-47ae-811d-7106a7f4798f" config-ref="Anypoint_MQ_Config" destination="${mq.publishError.name}" >
+								<anypoint-mq:body ><![CDATA[#[vars.errorMessage]]]></anypoint-mq:body>
+							</anypoint-mq:publish>
 							<set-payload value="#[{}]" doc:name="Set Payload" doc:id="aefb5ee4-7665-4579-8dea-fc9b1518e186" />
 						</on-error-continue>
 					</error-handler>

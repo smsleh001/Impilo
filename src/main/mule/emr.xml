@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
-http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
 	<flow name="emr-process-resource-block" doc:id="10c4c164-13c4-4921-a7c8-a53b1be29fa9">
 		<set-variable value="#[payload]" doc:name="Store input payload" doc:id="a8a41b41-d4de-485d-ab38-312bd6baff39" variableName="inputPayload"/>
 		<set-variable value="0" doc:name="Init queryPage" doc:id="6eddc1f8-4691-4f64-b74e-8378c5627b1e" variableName="queryPage"/>
@@ -51,6 +52,38 @@ output application/json
 			<error-handler>
 					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="3ef662e6-01ee-404a-8aa6-a3aaa48fd8d9">
 						<flow-ref doc:name="utility-set-process-error" doc:id="b1927cdd-6a1b-40be-a6b4-f71449a596cb" name="utility-set-process-error" />
+					<ee:transform doc:name="Error Message" doc:id="57b2e9f7-602c-40a8-a8d0-97d902694086" >
+						<ee:message >
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable variableName="errorMessage" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "message": "Failed to process Impilo API Data",
+  "useMessageMapper": true,
+  "identifiers": {
+    "source": "Impilo",
+    "destination": "impiloQueue",
+    "emailDestination": "lehlohonolo.semous@global.ntt"
+  },
+  "errorDetails": [
+    {
+      "message": {
+      	resource: vars.resourceType,
+      	parameters: vars.parameters,
+      	description: error.description,
+      	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
+      	
+      }
+    }
+  ]
+}]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<anypoint-mq:publish doc:name="Publish Error" doc:id="03be634f-0fc9-46dd-8f12-6c346c11662e" config-ref="Anypoint_MQ_Config" destination="${mq.publishError.name}">
+						<anypoint-mq:body ><![CDATA[#[vars.errorMessage]]]></anypoint-mq:body>
+					</anypoint-mq:publish>
 					<set-payload value="#[%dw 2.0&#10;output application/json&#10;---&#10;{}]" doc:name="Set empty payload" doc:id="e46503d2-ead4-41b9-a460-ae70d1597df4" />
 					</on-error-continue>
 				</error-handler>
