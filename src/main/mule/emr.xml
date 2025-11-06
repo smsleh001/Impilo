@@ -51,7 +51,6 @@ output application/json
 		</until-successful>
 			<error-handler>
 					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="3ef662e6-01ee-404a-8aa6-a3aaa48fd8d9">
-						<flow-ref doc:name="utility-set-process-error" doc:id="b1927cdd-6a1b-40be-a6b4-f71449a596cb" name="utility-set-process-error" />
 					<ee:transform doc:name="Error Message" doc:id="57b2e9f7-602c-40a8-a8d0-97d902694086" >
 						<ee:message >
 						</ee:message>
@@ -60,12 +59,11 @@ output application/json
 output application/json
 ---
 {
-  "message": "Failed to process Impilo API Data",
+  "message": "Failed to retrive data from the impilo fhir API for the " ++ (vars.resourceType default "unknown")++ " resource",
   "useMessageMapper": true,
   "identifiers": {
     "source": "Impilo",
-    "destination": "impiloQueue",
-    "emailDestination": "lehlohonolo.semous@global.ntt"
+    "destination": "impiloQueue"
   },
   "errorDetails": [
     {
@@ -74,8 +72,9 @@ output application/json
       	parameters: vars.parameters,
       	description: error.description,
       	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
-      	
-      }
+      },
+      "code": "IMPILO",
+      "original": {}
     }
   ]
 }]]></ee:set-variable>

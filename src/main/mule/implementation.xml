@@ -167,7 +167,6 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 				</ee:transform>
 					<error-handler >
 						<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="e0dfc036-1a3e-47a7-93b1-bf2f925719c1" type="ANY">
-							<logger level="INFO" doc:name="Logger" doc:id="55a8c47a-cd9b-424a-b389-91a1f1f62afc" message='#["Payload malformed"]'/>
 							<ee:transform doc:name="Error Message" doc:id="08817ccf-7fcb-45f6-a8f9-265bee729292" >
 								<ee:message />
 								<ee:variables >
@@ -175,23 +174,22 @@ changeResourceContext(normalize(payload))]]></ee:set-payload>
 output application/json
 ---
 {
-  "message": "Failed to process Impilo API Data",
+  "message": "Failed to process " ++ (vars.resourceType default "unknown") ++ " resource due to the data from the impilo fhir API being malformed",
   "useMessageMapper": true,
   "identifiers": {
     "source": "Impilo",
-    "destination": "impiloQueue",
-    "emailDestination": "lehlohonolo.semous@global.ntt"
+    "destination": "impiloQueue"
   },
   "errorDetails": [
     {
       "message": {
       	resource: vars.resourceType,
       	parameters: vars.parameters,
-      	description: "Payload Malformed",
-      	payload: payload,
+      	description: "Payload Malformed and missing required details, please review payload",
       	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
-      	
-      }
+      },
+      "code": "IMPILO",
+      "original": payload
     }
   ]
 }]]></ee:set-variable>
