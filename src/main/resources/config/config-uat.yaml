@@ -43,8 +43,8 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2025-10-06T00:00:00" 
-    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    fromDate: "2025-10-11T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Encounter"
     blockSize: "40"
     timeout: "6"
   retries:
@@ -199,7 +199,6 @@ emr:
     scopes: "api://cd514609-ca57-45e0-b402-30b42a08ca68/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
-    password: "1Health@1234"
     
 
 sfdc:

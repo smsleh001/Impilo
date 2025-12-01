@@ -190,7 +190,8 @@ output application/json
 ---
 read(payload, "application/json")]]]></anypoint-mq:body>
 						</anypoint-mq:publish>
-					</until-successful>
+					
+</until-successful>
 				</when>
 			</choice>
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a8c23032-791f-4a3b-8e6e-78eee884f651" />

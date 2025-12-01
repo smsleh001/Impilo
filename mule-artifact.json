@@ -1,10 +1,11 @@
 {
-  "minMuleVersion": "4.6.0",
-  	"secureProperties": [
-  	"secure::mq.global.clientSecret",
-  	"secure::emr.admin.clientSecret",
-  	"secure::sfdc.keystore.password",
-  	"secure::sfdc.administration.clientSecret",
-  	"secure::sfdc.bundle.clientSecret"
-  ]
+    "minMuleVersion": "4.6.0",
+    "javaSpecificationVersions": ["17"],
+    "secureProperties": [
+        "secure::mq.global.clientSecret",
+        "secure::emr.admin.clientSecret",
+        "secure::sfdc.keystore.password",
+        "secure::sfdc.administration.clientSecret",
+        "secure::sfdc.bundle.clientSecret"
+    ]
 }

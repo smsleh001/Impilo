@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-	xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
-http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
 	<flow name="emr-process-resource-block" doc:id="10c4c164-13c4-4921-a7c8-a53b1be29fa9">
 		<set-variable value="#[payload]" doc:name="Store input payload" doc:id="a8a41b41-d4de-485d-ab38-312bd6baff39" variableName="inputPayload"/>
 		<set-variable value="0" doc:name="Init queryPage" doc:id="6eddc1f8-4691-4f64-b74e-8378c5627b1e" variableName="queryPage"/>
 		<set-variable value="#[%dw 2.0&#10;output application/json&#10;&#10;fun getBasedOnFilters(obj, resourceType) = ((&#10;    (obj.select filter (r) -&gt; r.resource == resourceType) map (o) -&gt; {&#10;    parameters: o.parameters&#10;})[0].parameters) filter (fi) -&gt; (fi.basedOn == 'healthcloud-get-based-on-patient-list' or fi.basedOn == 'healthcloud-get-based-on-impilo-list')&#10;---&#10;getBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType)[0].value default [&quot;&quot;]]" doc:name="Set idNumberList" doc:id="34571850-54ae-45f5-87e8-15944d613889" variableName="idNumberList" />
 		<foreach doc:name="For Each" doc:id="77d24a64-7357-4353-ab6c-db184a66ed76" collection="#[vars.idNumberList default ['1']]" batchSize="50">
-			<set-payload value="#[%dw 2.0&#10;output application/json &#10;&#10;fun getNonBasedOnFilters(obj, resourceType) = ((&#10;    (obj.select filter (r) -&gt; r.resource == resourceType) map (o) -&gt; {&#10;    parameters: o.parameters&#10;})[0].parameters) filter (fi) -&gt; (fi.basedOn != 'healthcloud-get-based-on-patient-list' and fi.basedOn != 'healthcloud-get-based-on-impilo-list')&#10;fun getBasedOnFilters(obj, resourceType) = ((&#10;    (obj.select filter (r) -&gt; r.resource == resourceType) map (o) -&gt; {&#10;    parameters: o.parameters&#10;})[0].parameters) filter (fi) -&gt; (fi.basedOn == 'healthcloud-get-based-on-patient-list' or fi.basedOn == 'healthcloud-get-based-on-impilo-list')&#10;&#10;var newInputParameters = {&#10;&quot;inputParameters&quot;: vars.fetchParameters.inputParameters - &quot;select&quot;&#10;++&#10;{&quot;select&quot;: []&#10;&lt;&lt; &#10;    (&#10;        {&quot;resource&quot;: vars.fetchParameters.resourceType}&#10;        ++&#10;        {&quot;parameters&quot;: &#10;            getNonBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType) default []&#10;            ++&#10;            ( if (!isEmpty(getBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType)[0]))&#10;	            [(getBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType)[0]) - &quot;value&quot;&#10;	            ++&#10;	            {&quot;value&quot;: payload default []}&#10;	            ]&#10;	          else []   &#10;	        )&#10;        }&#10;    )&#10;}&#10;}&#10;&#10;---&#10;vars.fetchParameters - &quot;inputParameters&quot; ++ newInputParameters]" doc:name="Restore Input Payload" doc:id="d4fb27b6-5859-4066-8be3-52b69df18f4f" />
-			<vm:publish queueName="resourceQuery" doc:name="Query Batch" doc:id="7d035b1c-0b68-4d59-a150-9a95ace7ce3c" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS"/>
+			<set-variable value="#[%dw 2.0&#10;output application/json &#10;&#10;fun getNonBasedOnFilters(obj, resourceType) = ((&#10;    (obj.select filter (r) -&gt; r.resource == resourceType) map (o) -&gt; {&#10;    parameters: o.parameters&#10;})[0].parameters) filter (fi) -&gt; (fi.basedOn != 'healthcloud-get-based-on-patient-list' and fi.basedOn != 'healthcloud-get-based-on-impilo-list')&#10;fun getBasedOnFilters(obj, resourceType) = ((&#10;    (obj.select filter (r) -&gt; r.resource == resourceType) map (o) -&gt; {&#10;    parameters: o.parameters&#10;})[0].parameters) filter (fi) -&gt; (fi.basedOn == 'healthcloud-get-based-on-patient-list' or fi.basedOn == 'healthcloud-get-based-on-impilo-list')&#10;&#10;var newInputParameters = {&#10;&quot;inputParameters&quot;: vars.fetchParameters.inputParameters - &quot;select&quot;&#10;++&#10;{&quot;select&quot;: []&#10;&lt;&lt; &#10;    (&#10;        {&quot;resource&quot;: vars.fetchParameters.resourceType}&#10;        ++&#10;        {&quot;parameters&quot;: &#10;            getNonBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType) default []&#10;            ++&#10;            ( if (!isEmpty(getBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType)[0]))&#10;	            [(getBasedOnFilters(vars.fetchParameters.inputParameters, vars.fetchParameters.resourceType)[0]) - &quot;value&quot;&#10;	            ++&#10;	            {&quot;value&quot;: payload default []}&#10;	            ]&#10;	          else []   &#10;	        )&#10;        }&#10;    )&#10;}&#10;}&#10;&#10;---&#10;vars.fetchParameters - &quot;inputParameters&quot; ++ newInputParameters]" doc:name="Set emr payload Variable" doc:id="02391521-a4c1-4c34-9a92-da4fb2448d9d" variableName="emrPayload"/>
+			<flow-ref doc:name="Query Batch" doc:id="315a80f7-b817-4de0-b3f3-e1f7d810357b" name="emrFlow" />
 			<vm:consume queueName="resourceQueryNext" doc:name="Batch Complete" doc:id="4a3ab2ae-79f4-4a90-8137-aeb1be645217" config-ref="VM_Recursive_Config" timeoutUnit="DAYS"/>
 			<ee:transform doc:name="Add result to list" doc:id="bd7f6fd2-86b1-4083-b448-8a3012f5299c" >
 				<ee:message >
@@ -34,26 +35,65 @@ output application/json
 			</on-error-propagate>
 		</error-handler>
 	</flow>
-	<flow name="emrFlow" doc:id="8975bbf4-8bd5-4b33-8b54-d5ed705277b5" >
-		<vm:listener doc:name="Listener" doc:id="3b311f9b-82f0-4d03-a531-b345045ac4bd" config-ref="VM_Recursive_Config" queueName="resourceQuery" timeout="10" timeoutUnit="DAYS"/>
-		<set-variable value="#[payload]" doc:name="Store input payload" doc:id="9db76119-a31e-47c9-9495-5d03153cd7d9" variableName="inputPayload"/>
-		<set-variable value="#[%dw 2.0&#10;import buildQueryParameters from dwl::ResourceFilter&#10;&#10;var lastUpdateParameter = (Mule::p('emr.resource.parameters.lastModifiedDateTime'))&#10;var queryParams = if(isEmpty(payload.queryParameters)) &quot;&quot; else payload.queryParameters&#10;var stringInputParams = buildQueryParameters(payload.resourceType, payload.inputParameters)&#10;var inputParams = if(isEmpty(stringInputParams)) &quot;&quot; else (if(isEmpty(queryParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ stringInputParams&#10;var fromParameter = if(isEmpty(payload.dates.from)) &quot;&quot; else (if(isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=gt&quot; ++ payload.dates.from default (Mule::p('process.default.fromDate'))&#10;var toParameter = if(isEmpty(payload.dates.to)) &quot;&quot; else (if(isEmpty(fromParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=lt&quot; ++ payload.dates.to&#10;var pageSize = (if(isEmpty(fromParameter) and isEmpty(toParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ (Mule::p('emr.resource.parameters.pageSize')) ++ &quot;=&quot; ++ payload.pageSize&#10;var pageOffset = &quot;&amp;&quot; ++ (Mule::p('emr.resource.parameters.pageOffset')) ++ &quot;=&quot; ++ (if (payload.pageCount &gt; 0) ((payload.pageCount as Number) * (payload.pageSize as Number)) else 0)&#10;var summary = &quot;&amp;_summary=no&quot;&#10;---&#10;    queryParams&#10;    ++ inputParams&#10;    ++ fromParameter &#10;    ++ toParameter&#10;    ++ pageSize&#10;	++ pageOffset&#10;	++ summary]" doc:name="Set Query Parameters" doc:id="51568ba5-35cc-4cf0-8d05-76f056e7be23" variableName="parameters" />
-		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="14b632be-0cb3-4681-90f3-37792efea2eb">
-			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="190d6c53-7f4b-4266-9938-fdb71ece6779" path="#['/' ++ payload.resourceType ++ vars.parameters]" config-ref="HTTP_EMR_Admin_Request_configuration" responseTimeout="${emr.admin.responseTimeout}" sendCorrelationId="NEVER">
-				<http:headers ><![CDATA[#[output application/java
+	<sub-flow name="emrFlow" doc:id="a45c04cc-fd48-42a2-b795-286d47a098d0" >
+		<set-payload value="#[vars.emrPayload]" doc:name="Set Payload" doc:id="d433ee5f-3325-4cac-938f-7be539e72032" />
+		<set-variable value="#[payload]" doc:name="Store input payload" doc:id="aaa0bb88-bb3e-4665-b3e1-bc1c224e59a3" variableName="inputPayload" />
+		<set-variable value="#[%dw 2.0&#10;import buildQueryParameters from dwl::ResourceFilter&#10;&#10;var lastUpdateParameter = (Mule::p('emr.resource.parameters.lastModifiedDateTime'))&#10;var queryParams = if(isEmpty(payload.queryParameters)) &quot;&quot; else payload.queryParameters&#10;var stringInputParams = buildQueryParameters(payload.resourceType, payload.inputParameters)&#10;var inputParams = if(isEmpty(stringInputParams)) &quot;&quot; else (if(isEmpty(queryParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ stringInputParams&#10;var fromParameter = if(isEmpty(payload.dates.from)) &quot;&quot; else (if(isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=gt&quot; ++ payload.dates.from default (Mule::p('process.default.fromDate'))&#10;var toParameter = if(isEmpty(payload.dates.to)) &quot;&quot; else (if(isEmpty(fromParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ lastUpdateParameter ++ &quot;=lt&quot; ++ payload.dates.to&#10;var pageSize = (if(isEmpty(fromParameter) and isEmpty(toParameter) and isEmpty(queryParams) and isEmpty(inputParams)) &quot;?&quot; else &quot;&amp;&quot;) ++ (Mule::p('emr.resource.parameters.pageSize')) ++ &quot;=&quot; ++ payload.pageSize&#10;var pageOffset = &quot;&amp;&quot; ++ (Mule::p('emr.resource.parameters.pageOffset')) ++ &quot;=&quot; ++ (if (payload.pageCount &gt; 0) ((payload.pageCount as Number) * (payload.pageSize as Number)) else 0)&#10;var summary = &quot;&amp;_summary=no&quot;&#10;---&#10;    queryParams&#10;    ++ inputParams&#10;    ++ fromParameter &#10;    ++ toParameter&#10;    ++ pageSize&#10;	++ pageOffset&#10;	++ summary]" doc:name="Set Query Parameters" doc:id="ac480c47-1a67-46f0-a95d-c2516533fcee" variableName="parameters" />
+		<try doc:name="Try" doc:id="21916587-5e22-4078-9b2c-19373d2d9767">
+				<until-successful maxRetries="3" doc:name="Until Successful" doc:id="3ff84f9c-7a4f-44ed-aa6d-386c97f8ddbc">
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="f3bf80eb-7c81-4909-badf-bd17b38d139b" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/' ++ payload.resourceType ++ vars.parameters]" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}">
+				<http:headers><![CDATA[#[output application/java
 ---
 {
 	"Ocp-Apim-Subscription-Key" : p("secure::emr.admin.APIKey.primary")
 }]]]></http:headers>
-
-		</http:request>
+			</http:request>
 		</until-successful>
-		<logger level="DEBUG" doc:name="Logger" doc:id="ddbaa9e6-8e52-4700-b624-5aa843bedfe3" message='#["Next page - paremeters :" ++ vars.parameters]' category="Contained"/>
-		<choice doc:name="Query more?" doc:id="0e067c4b-981a-4708-b019-28368df4da6a">
-				<when expression='#[(!isEmpty(payload.link filter ((item) -&gt; item.relation == "next")))]'>
-				<ee:transform doc:name="Restore input payload" doc:id="74c7eadb-34c7-45d8-a316-4ab6dd99cf98">
-					<ee:message>
-						<ee:set-payload ><![CDATA[%dw 2.0
+			<error-handler>
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="3ef662e6-01ee-404a-8aa6-a3aaa48fd8d9">
+					<ee:transform doc:name="Error Message" doc:id="57b2e9f7-602c-40a8-a8d0-97d902694086" >
+						<ee:message >
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable variableName="errorMessage" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "message": "Failed to retrive data from the impilo fhir API for the " ++ (vars.resourceType default "unknown")++ " resource",
+  "useMessageMapper": true,
+  "identifiers": {
+    "source": "Impilo",
+    "destination": "impiloQueue"
+  },
+  "errorDetails": [
+    {
+      "message": {
+      	resource: vars.resourceType,
+      	parameters: vars.parameters,
+      	description: error.description,
+      	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
+      },
+      "code": "IMPILO",
+      "original": {}
+    }
+  ]
+}]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<anypoint-mq:publish doc:name="Publish Error" doc:id="03be634f-0fc9-46dd-8f12-6c346c11662e" config-ref="Anypoint_MQ_Config" destination="${mq.publishError.name}">
+						<anypoint-mq:body ><![CDATA[#[vars.errorMessage]]]></anypoint-mq:body>
+					</anypoint-mq:publish>
+					<set-payload value="#[%dw 2.0&#10;output application/json&#10;---&#10;{}]" doc:name="Set empty payload" doc:id="e46503d2-ead4-41b9-a460-ae70d1597df4" />
+					</on-error-continue>
+				</error-handler>
+			</try>
+		<logger level="DEBUG" doc:name="Logger" doc:id="744b9dc5-652c-4827-a92c-e1bb4e1eb761" message='#["Next page - paremeters :" ++ vars.parameters]' category="Contained" />
+		<choice doc:name="Query more?" doc:id="fb1c27e0-4eb9-4b3a-8ee1-faf7387c9628" >
+			<when expression='#[(!isEmpty(payload.link filter ((item) -&gt; item.relation == "next")))]' >
+				<ee:transform doc:name="Restore input payload" doc:id="70450ed7-a634-40af-bb4a-80889d0fcd34" >
+					<ee:message />
+					<ee:variables >
+						<ee:set-variable variableName="nextPage" ><![CDATA[%dw 2.0
 output application/json
 ---
 vars.inputPayload - "pageCount" - "resultList"
@@ -64,22 +104,19 @@ vars.inputPayload - "pageCount" - "resultList"
 ++
 {
 	"resultList": ((vars.inputPayload.resultList default []) ++ payload.entry)
-}]]></ee:set-payload>
-					</ee:message>
-					<ee:variables >
+}]]></ee:set-variable>
+						<ee:set-variable variableName="nextPageBoolean" ><![CDATA[true]]></ee:set-variable>
 					</ee:variables>
 				</ee:transform>
-				<vm:publish queueName="resourceQuery" doc:name="Next page" doc:id="fed29805-8a7c-4256-a8d5-07e42d676cc2" config-ref="VM_Recursive_Config" timeout="10" timeoutUnit="DAYS"/>
+				<flow-ref doc:name="utility-store-next-page-details" doc:id="cac3c5f8-536a-4cea-b759-803efec7eddd" name="utility-store-next-page" />
+				<set-payload value="#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.inputPayload.resultList default []) ++ payload.entry]" doc:name="Set Payload as resultList" doc:id="980734a9-cb22-4989-bf76-597d0c52d870" />
+				<vm:publish queueName="resourceQueryNext" doc:name="Next batch" doc:id="21cf5c3b-f54d-4dfd-9e40-e943315ad5a6" config-ref="VM_Recursive_Config" />
 			</when>
 			<otherwise >
-				<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.inputPayload.resultList default []) ++ payload.entry]' doc:name="Set Payload as resultList" doc:id="bb7ea964-0e7b-48ff-acfb-f866c9407ad2" />
-				<vm:publish doc:name="Next batch" doc:id="115f34b9-1535-4b8e-9e16-22b641efa539" config-ref="VM_Recursive_Config" queueName="resourceQueryNext"/>
+				<set-payload value="#[%dw 2.0&#10;output application/json&#10;---&#10;(vars.inputPayload.resultList default []) ++ (payload.entry default [])]" doc:name="Set Payload as resultList" doc:id="cbc1a1a5-2550-49a4-b422-515c290bfba3" />
+				<vm:publish queueName="resourceQueryNext" doc:name="Next batch" doc:id="8f255a0b-183e-45c8-82cb-a353a707c756" config-ref="VM_Recursive_Config" />
 			</otherwise>
-			</choice>
-		<error-handler >
-			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="21986791-be50-4a8d-84ab-7f350e1dbbb4" >
-				<flow-ref doc:name="utility-set-process-error" doc:id="50aaa3de-1ced-414a-ac9a-502f38318942" name="utility-set-process-error"/>
-			</on-error-propagate>
-		</error-handler>
-	</flow>
+		</choice>
+	</sub-flow>
+
 </mule>
