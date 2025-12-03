@@ -63,7 +63,7 @@ output application/json
   "useMessageMapper": true,
   "identifiers": {
     "source": "Impilo",
-    "destination": "impiloQueue"
+    "destination": "ImpiloQueue"
   },
   "errorDetails": [
     {
