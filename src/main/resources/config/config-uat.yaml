@@ -187,16 +187,16 @@ emr:
               
   admin:  
     protocol: "HTTPS"
-    host: "dazufhirapi01.azure-api.net"
+    host: "pazulhcapim01.azure-api.net"
     port: "443"
-    basePath: "/ImpiloFHIR"
-    responseTimeout: "600000"
+    basePath: "/ImpiloFhirAPI/v4"
+    responseTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "4223d431-50c0-4044-87a1-0068b076fd83"
+    clientid: "8c20459f-85af-4bc0-9401-d88cead84468"
     tokenUrl: "https://login.microsoftonline.com/3a42c046-f0f6-4767-874d-1a61ada1c27f/oauth2/v2.0/token"
-    scopes: "api://cd514609-ca57-45e0-b402-30b42a08ca68/.default"
+    scopes: "api://e827930b-93dc-4674-875d-d930fb3d5bdb/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
     
