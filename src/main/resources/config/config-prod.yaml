@@ -193,7 +193,6 @@ emr:
     scopes: "api://e827930b-93dc-4674-875d-d930fb3d5bdb/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
-    password: "1Health@1234"
 
 sfdc:
   keystore:
