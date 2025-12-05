@@ -161,28 +161,7 @@ payload ]]></ee:set-payload>
 						<ee:message >
 						</ee:message>
 						<ee:variables >
-							<ee:set-variable variableName="errorMessage" ><![CDATA[%dw 2.0
-output application/json
----
-{
-  "message": "Failed to process " ++ (vars.resourceType default "unknown") ++ " resource due to the data from the impilo fhir API being malformed",
-  "useMessageMapper": true,
-  "identifiers": {
-    "source": "Impilo",
-    "destination": "ImpiloQueue"
-  },
-  "errorDetails": [
-    {
-      "message": {
-      	resource: vars.resourceType default "unknown",
-      	description: "Payload Malformed and missing required details, please review payload",
-      	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
-      },
-      "code": "IMPILO",
-      "original": payload
-    }
-  ]
-}]]></ee:set-variable>
+							<ee:set-variable variableName="errorMessage" ><![CDATA[payload]]></ee:set-variable>
 						</ee:variables>
 					</ee:transform>
 					<anypoint-mq:publish doc:name="Publish Error" doc:id="43e2573c-ef02-40e4-8664-1390a8090a6a" config-ref="Anypoint_MQ_Config" destination="${mq.publishError.name}">
