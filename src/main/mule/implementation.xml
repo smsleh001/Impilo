@@ -259,7 +259,14 @@ output application/json
 						<flow-ref doc:name="Coverage-Ids" doc:id="a6d454ef-bf25-41f5-a42c-0bc35b3639ea" name="Coverage-Ids" />
 					</when>
 				</choice>
-				<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="2077b7b1-8b0d-4164-aa17-4303a5fc1c19" />
+				<try doc:name="Try" doc:id="b25f4798-4025-4a9b-8ea2-8fb20cb2819b" >
+					<set-payload value='#[%dw 2.0&#10;import removeResourcesWithInvalidIdentifiers, filterResources from dwl::ResourceFilter&#10;import fix from dwl::ResourceTransform&#10;output application/json skipNullOn="everywhere"&#10;---&#10;if (vars.resourceType == "Organization" or vars.resourceType == "Location")&#10;	removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) // distinctBy $.id&#10;else if(vars.resourceType == "Coverage")&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList, vars.coverageIds), vars.inputParameters) default []) distinctBy $.id) filter ((item) -&gt; item.identifier != null) &#10;else&#10;	(removeResourcesWithInvalidIdentifiers(vars.resourceType, filterResources(vars.resourceType,fix(vars.resourceType, payload.entry, vars.parentObjectList), vars.inputParameters) default []) distinctBy $.id)]' doc:name="Set Payload as Entries &amp; Filter" doc:id="2077b7b1-8b0d-4164-aa17-4303a5fc1c19" />
+					<error-handler >
+						<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="be094fc2-8f20-465c-ad09-e72624664c4d" >
+							<set-payload value="#[{}]" doc:name="Set Payload" doc:id="1555393b-f6ad-4db0-b77e-0a814d0d4af3" />
+						</on-error-continue>
+					</error-handler>
+				</try>
 				<choice doc:name="Choice1" doc:id="6adf5f63-b6ee-4396-80a8-866376b1ff85" >
 					<when expression="#[!isEmpty(payload)]" >
 						<set-variable value="#[output application/java&#10;---&#10;sizeOf(payload filter ((item) -&gt; item.resourceType == vars.resourceType))]" doc:name="Set Current Processed" doc:id="a07ca0da-a8af-46f4-b354-c2cc7992f7e3" variableName="currentProcessed" />
@@ -275,7 +282,8 @@ output application/json
 					</otherwise>
 				</choice>
 				<flow-ref doc:name="implementation-set-resource-complete" doc:id="41386777-e66a-4814-9a7a-fd95fcf9b7fb" name="implementation-set-resource-complete" />
-			</when>
+			
+</when>
 			<otherwise >
 				<flow-ref doc:name="implementation-set-resource-complete" doc:id="f063aaba-d1df-482a-947b-75c81c2c4219" name="implementation-set-resource-complete" />
 			</otherwise>
