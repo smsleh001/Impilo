@@ -278,7 +278,7 @@ output application/json
 	</sub-flow>
 	<sub-flow name="implementation-healthcheck-impilo" doc:id="0afdd85c-cf5a-4754-8792-f8560f6f30fc">
 		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="5745d54e-c53a-45ab-9c13-8678818c15ca" millisBetweenRetries="3000" >
-			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2024-06-07T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2024-06-07T14:18:00']" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" />
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/Encounter?patient=5834312&amp;status=In-Progress,Finished&amp;last-updated=lt2026-01-16T14:18:05&amp;_count=200&amp;_getpageoffset=0&amp;_summary=no&amp;last-updated=gt2026-01-16T13:18:00']" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" />
 		</until-successful>
 		<ee:transform doc:name="Transform Message" doc:id="566d95d5-a234-4d9f-996a-7f3dd50e6819" >
 			<ee:message >
