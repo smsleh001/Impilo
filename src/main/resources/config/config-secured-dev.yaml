@@ -1,19 +1,22 @@
 mq:
   global:
-    clientSecret: "![CM8E6VDkR9frYMR2ftl615rDJrcO1C15SxJYLA7xfZD5hXTs1e4OeA==]"
+    clientSecret: "![oUrQEIjRMpuW1noiDHKTe99OuKctLu6XfjG8B2j9gQY3JMxspqmQN0iIW6QuHMO/]"
     
 sfdc:
   keystore:
-    password: "![XohG9h1O7XnvWo7FR4WD1Q==]"
+    password: "![996+7VdG3Mw16qzCFFphyQ==]"
                        
   administration:
-    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+    clientSecret: "![L0lOkAipvX9P+MlAGy7XQeaUFridDkEu6lpGubAi6NnssP7aeilIIBi5iwZtXbxn]"
     
   bundle:
-    clientSecret: "![w7A4ETJBjNC6yYIHblxvMl6Fu5/D4EGpK8NaBxG0ulPgwMYjZuLEgA==]"
+    clientSecret: "![L0lOkAipvX9P+MlAGy7XQeaUFridDkEu6lpGubAi6NnssP7aeilIIBi5iwZtXbxn]"
 
 emr:
   admin:
-    clientSecret: "![R3O7kS3H+q7FxCXc3P4C67mxaeCgyuGm0AprQDKvulHgv5qsndce6wieCSadwBw5]"
+    clientSecret: "![xmyjfi894Ycj6CVYtbcj/ldaDkamq3PdpM8j88+j4X6KAhTyU/CLTNzgHXWE5FoB]"
     APIKey:
-      primary: "![R6fa6FkUMk5li8vtBpNqI+mLsMqkWelEgni96bPHqGXvz4lU8shqiA==]"
+      primary: "![OmfdNyLRlSMfN9NWML6hTQTEF446eleNsQUm3KoMLyW8CQB0lchB5CuD57T1WpXa]"
+      secondary: "![ye/9s3aKmkrm67yC+M62c46Z8d1fpYgbIw8x+EOWH2iGk7+jTP9zA1S4/m4JQOK2]"
+      
+      

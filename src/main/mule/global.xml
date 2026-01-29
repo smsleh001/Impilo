@@ -51,9 +51,7 @@ http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oa
         </anypoint-mq:connection>
     </anypoint-mq:config>
     <secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="9b662713-5ad3-418e-bac9-1f4aeffc903b" file="config/config-secured-${mule.env}.yaml" key="${mule.key}">
-        <secure-properties:encrypt algorithm="Blowfish" />
     </secure-properties:config>
-    <global-property doc:name="Global Property" doc:id="416bc495-5805-4396-898f-51a7d0a621a8" name="mule.key" value="secureLHC" />
     <tls:context name="SF_TLS_Context" doc:name="TLS Context" doc:id="e4c6b02f-cdfa-4b51-bc1a-588c886624ce">
         <tls:trust-store path="${sfdc.keystore.path}" password="${secure::sfdc.keystore.password}" type="jks" insecure="true" />
     </tls:context>
