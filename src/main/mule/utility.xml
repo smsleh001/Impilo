@@ -8,6 +8,8 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
 	<os:config name="ObjectStore_Config" doc:name="ObjectStore Config" doc:id="3cb10721-503f-4553-9da5-55b0b1a455e6" />
 	<os:object-store name="Processor_Object_Store" doc:name="Object store" doc:id="b5232785-e783-4264-a3b4-42c6987d4633" entryTtl="10" entryTtlUnit="DAYS" expirationInterval="10" expirationIntervalUnit="DAYS" config-ref="ObjectStore_Config" />
+	<os:config name="ObjectStore_Config_NextPage" doc:name="ObjectStore Config" doc:id="a5e0e3dc-97a0-4846-b2f2-2ef32f86ebfe" />
+	<os:object-store name="Object_store_NextPage" doc:name="Object store" doc:id="d90e59e5-a3e4-48ad-ba25-e8babd6c1b90" entryTtl="55" entryTtlUnit="MINUTES" expirationInterval="5" config-ref="ObjectStore_Config_NextPage" />
 	<sub-flow name="utility-archive-status" doc:id="0d1650f1-48b1-4b10-a5e3-643f14a36a18">
 		<os:retrieve doc:name="Retrieve Status" doc:id="856fdf94-d18a-458b-b99d-35970fd812c5" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0
@@ -221,18 +223,18 @@ output application/json
 		</os:retrieve>
 	</sub-flow>
 	<sub-flow name="utility-store-next-page" doc:id="4057d593-6aaf-497f-bc3e-11908e8abd7c" >
-		<os:store doc:name="Store nextPage" doc:id="8f72695e-3eaa-42e3-aeee-7be8495ac54d" key="nextPage" objectStore="Processor_Object_Store">
+		<os:store doc:name="Store nextPage" doc:id="8f72695e-3eaa-42e3-aeee-7be8495ac54d" key="nextPage" objectStore="Object_store_NextPage">
 			<os:value ><![CDATA[#[vars.nextPage]]]></os:value>
 		</os:store>
-		<os:store doc:name="Store nextPageBoolean" doc:id="893d425c-2780-4908-aa2c-1be12d1506d9" key="nextPageBoolean" objectStore="Processor_Object_Store" >
+		<os:store doc:name="Store nextPageBoolean" doc:id="893d425c-2780-4908-aa2c-1be12d1506d9" key="nextPageBoolean" objectStore="Object_store_NextPage" >
 			<os:value ><![CDATA[#[vars.nextPageBoolean default false]]]></os:value>
 		</os:store>
 	</sub-flow>
 	<sub-flow name="utility-get-next-page" doc:id="aa5808b5-8092-4066-ae0a-6618762eb77a" >
-		<os:retrieve doc:name="Retrieve Next Page" doc:id="5992b1b2-eb39-4db3-a4d4-00cc0eafcb19" key="nextPage" objectStore="Processor_Object_Store" target="nextPage">
+		<os:retrieve doc:name="Retrieve Next Page" doc:id="5992b1b2-eb39-4db3-a4d4-00cc0eafcb19" key="nextPage" objectStore="Object_store_NextPage" target="nextPage">
 			<os:default-value ><![CDATA[#[""]]]></os:default-value>
 		</os:retrieve>
-		<os:retrieve doc:name="Retrieve Next Page Boolean" doc:id="5c4dd5cd-4071-45d0-b383-0c76de5ec731" key="nextPageBoolean" objectStore="Processor_Object_Store" target="nextPageBoolean" >
+		<os:retrieve doc:name="Retrieve Next Page Boolean" doc:id="5c4dd5cd-4071-45d0-b383-0c76de5ec731" key="nextPageBoolean" objectStore="Object_store_NextPage" target="nextPageBoolean" >
 			<os:default-value ><![CDATA[#[false]]]></os:default-value>
 		</os:retrieve>
 	</sub-flow>

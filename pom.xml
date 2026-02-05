@@ -5,12 +5,12 @@
 	<parent>
 		<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
 		<artifactId>life-healthcare-parent-project</artifactId>
-		<version>1.0.27</version>
+		<version>1.0.33</version>
 	</parent>
 	<!-- Project specific GAV -->
 	<groupId>7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a</groupId>
 	<artifactId>p-api-fhir-healthcloud-sync</artifactId>
-	<version>1.1.34-SNAPSHOT</version>
+	<version>1.1.35-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
 	<name>p-api-fhir-healthcloud-sync</name>
 
@@ -53,7 +53,6 @@
 			<groupId>org.mule.modules</groupId>
 			<artifactId>mule-oauth-module</artifactId>
 			<classifier>mule-plugin</classifier>
-			<version>1.1.21</version>
 		</dependency>
 		<dependency>
 			<groupId>org.mule.connectors</groupId>
