@@ -7,9 +7,9 @@ http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/cu
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
 http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
 	<os:config name="ObjectStore_Config" doc:name="ObjectStore Config" doc:id="3cb10721-503f-4553-9da5-55b0b1a455e6" />
-	<os:object-store name="Processor_Object_Store" doc:name="Object store" doc:id="b5232785-e783-4264-a3b4-42c6987d4633" entryTtl="10" entryTtlUnit="DAYS" expirationInterval="10" expirationIntervalUnit="DAYS" config-ref="ObjectStore_Config" />
+	<os:object-store name="Processor_Object_Store" doc:name="Object store" doc:id="b5232785-e783-4264-a3b4-42c6987d4633" entryTtl="10" entryTtlUnit="DAYS" expirationInterval="10" expirationIntervalUnit="DAYS" config-ref="ObjectStore_Config" persistent="false"/>
 	<os:config name="ObjectStore_Config_NextPage" doc:name="ObjectStore Config" doc:id="a5e0e3dc-97a0-4846-b2f2-2ef32f86ebfe" />
-	<os:object-store name="Object_store_NextPage" doc:name="Object store" doc:id="d90e59e5-a3e4-48ad-ba25-e8babd6c1b90" entryTtl="40" entryTtlUnit="MINUTES" expirationInterval="5" config-ref="ObjectStore_Config_NextPage" />
+	<os:object-store name="Object_store_NextPage" doc:name="Object store" doc:id="d90e59e5-a3e4-48ad-ba25-e8babd6c1b90" entryTtl="40" entryTtlUnit="MINUTES" expirationInterval="5" config-ref="ObjectStore_Config_NextPage" persistent="false"/>
 	<sub-flow name="utility-archive-status" doc:id="0d1650f1-48b1-4b10-a5e3-643f14a36a18">
 		<os:retrieve doc:name="Retrieve Status" doc:id="856fdf94-d18a-458b-b99d-35970fd812c5" key="status" objectStore="Processor_Object_Store" target="status" >
 			<os:default-value ><![CDATA[#[%dw 2.0
