@@ -189,7 +189,7 @@ emr:
     protocol: "HTTPS"
     host: "dazufhirapi01.azure-api.net"
     port: "443"
-    basePath: "/ImpiloFHIR"
+    basePath: "/ImpiloFHIR-UAT/v4"
     responseTimeout: "600000"
     reconnection:
       frequency: "2000"
