@@ -38,7 +38,7 @@ mq:
 
 schedule:
   disable: "false"
-  frequency: "30"
+  frequency: "60"
   startDelay: "0"
   
 process:
