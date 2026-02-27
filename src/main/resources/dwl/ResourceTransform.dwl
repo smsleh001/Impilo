@@ -137,7 +137,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 			        "value": "urn:organization:global:" ++ orgIdentifierValue
 			      }
 			    ),
-		    "active": true,
+		    "active": r.resource.active,
 		    "type": [
 		      {
 		        "coding": [
@@ -159,7 +159,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
     
     ("resource": {}
     ++
-    (r.resource - "identifier" - "organization" - "period")
+    (r.resource - "identifier" - "organization" - "period" - "active")
     ++
     {
         "period": {
