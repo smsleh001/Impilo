@@ -331,8 +331,9 @@ output application/json
 		</foreach>
 	</sub-flow>
 	<sub-flow name="implementation-healthcheck-impilo" doc:id="0afdd85c-cf5a-4754-8792-f8560f6f30fc">
+		<set-variable value="#[&quot;/Encounter?status=in-progress,Finished&amp;last-updated=gt&quot; ++ ((now() - |PT1H|) as String { format: &quot;yyyy-MM-dd'T'HH:mm:ss&quot; }) ++ &quot;&amp;last-updated=lt&quot; ++ (now() as String { format: &quot;yyyy-MM-dd'T'HH:mm:ss&quot; }) ++ &quot;&amp;_count=1&amp;_getpageoffset=0&quot;]" doc:name="Set Variable" doc:id="d30deb3a-a11b-4f11-8298-f4bf357ce1eb" variableName="uriPath"/>
 		<until-successful maxRetries="3" doc:name="Until Successful" doc:id="5745d54e-c53a-45ab-9c13-8678818c15ca" millisBetweenRetries="3000" >
-			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#['/Encounter?status=in-progress,Finished&amp;last-updated=gt2026-01-15T23:50:00&amp;last-updated=lt2026-01-16T00:00:00&amp;_count=1&amp;_getpageoffset=0']" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" >
+			<http:request method="GET" doc:name="EMR Admin Resource" doc:id="e527f714-5af9-4f2d-812c-431b1d603393" config-ref="HTTP_EMR_Admin_Request_configuration" path="#[vars.uriPath]" sendCorrelationId="NEVER" responseTimeout="${emr.admin.responseTimeout}" >
 				<http:headers ><![CDATA[#[output application/java
 ---
 {
