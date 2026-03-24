@@ -68,7 +68,7 @@ output application/json
   "errorDetails": [
     {
       "message": {
-      	resource: vars.resourceType,
+      	resource: payload.resourceType,
       	parameters: vars.parameters,
       	description: error.description,
       	timeStamp: (now() >> "Africa/Johannesburg") as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
