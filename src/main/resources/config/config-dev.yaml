@@ -35,12 +35,12 @@ skipWrite: "false"
 
 mq:
   global:
-    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/e3c4fb1a-13cd-45ed-b323-1a178b2f254d"
-    clientId: "ed1d237040e047dd8d2665a8d9b1ac8b"
+    url: "https://mq-eu-west-1.eu1.anypoint.mulesoft.com/api/v1/organizations/7fb68f1b-8c2d-411f-a0fb-e1606fbc2f8a/environments/db1a20cf-21c8-4b37-bbcc-3b4e5096437f"
+    clientId: "ce73176cb7034495a2fd5fdc4f4eeaef"
   queues:
-    bundle: "dev-impiloQueue"
+    bundle: "uat-impiloQueue"
   publishError:
-    name: "dev-global-error-queue"
+    name: "uat-global-error-queue"
 
 schedule:
   disable: "false"
@@ -49,8 +49,8 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2024-05-01T00:00:00" 
-    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Consent,Encounter"
+    fromDate: "2026-01-05T00:00:00" 
+    include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Encounter"
     blockSize: "40"
     timeout: "6"
   retries:
@@ -91,11 +91,9 @@ process:
 
   contains:   
     Encounter:    
-      - "Observation"
+#      - "Observation"
       - "Coverage"
       - "RelatedPerson"
-                   
-      
 emr:
 #sourceSystem is the default emr configuration to be used, if sourceSystem is not provided in the request
   sourceSystem: "impilo"
@@ -117,17 +115,16 @@ emr:
     Organization:  
       location: "admin"
       blockSize: "40"
-      globalIdentifier: "id" #"http://lifehealthcare.impilo.hospital-code,urn:custom:global:id,http://lifehealthcare.impilo.fund-id"
-      selectIdentifier: "id"
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid"
     Location:  
       location: "admin"
       blockSize: "50"    
-      globalIdentifier: "http://lifehealthcare.impilo.hospital-unit-resource-id" 
+      globalIdentifier: "urn:custom:global:id,urn:custom:sourcesystem:fhirid" 
       selectIdentifier: "id"
-      sequence: 
-        - "type=Ward"
-        - "type=Room"
-        - "type=Bed"
+#      sequence: 
+#        - "type=Ward"
+#        - "type=Room"
+#        - "type=Bed"
     Practitioner:  
       location: "admin"
       blockSize: "200"
@@ -196,19 +193,19 @@ emr:
               
   admin:  
     protocol: "HTTPS"
-    host: "FHIRSit.lifehealthcare.co.za"
+    host: "pazulhcapim01.azure-api.net"
     port: "443"
-    basePath: "/ImpiloFHIR"
+    basePath: "/ImpiloFhirAPI/v4"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
       attempts: "2"
-    clientid: "6e9e22ea-d9ce-49db-8eec-81ccc169e42f"
+    clientid: "8c20459f-85af-4bc0-9401-d88cead84468"
     tokenUrl: "https://login.microsoftonline.com/3a42c046-f0f6-4767-874d-1a61ada1c27f/oauth2/v2.0/token"
-    scopes: "api://cd514609-ca57-45e0-b402-30b42a08ca68/.default"
+    scopes: "api://e827930b-93dc-4674-875d-d930fb3d5bdb/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
-    password: "1Health@1234"
+    
 
 sfdc:
   keystore:
@@ -251,11 +248,11 @@ sfdc:
     Coverage:  
       location: "finance"
       blockSize: "75"
-            
+    
   administration:
-    host: "dev-s-api-sfdc-core-administration-v1" #"-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-administration-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "120000"
     idleTimeout: "60000"
@@ -265,64 +262,14 @@ sfdc:
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
     identifierCarePlanFilter: "true"
     identifierCareProgramFilter: "Renal,Maternity"
-    
 
-  clinical:
-    host: "dev-s-api-sfdc-core-clinical-v1"
-    port: "443"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    idleTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-  
-  diagnostic:
-    host: "dev-s-api-sfdc-core-diagnostics-v1"
-    port: "443"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    idleTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-  
-  medication:
-    host: "dev-s-api-sfdc-core-medication-v1"
-    port: "443"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    idleTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-
-  workflow:
-    host: "dev-s-api-sfdc-core-workflow-v1"
-    port: "443"
-    protocol: "HTTPS"
-    basepath: "/api"
-    responseTimeout: "60000"
-    idleTimeout: "60000"
-    reconnection:
-      frequency: "2000"
-      attempts: "2"
-    clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-    
   bundle:
-    host: "dev-s-api-sfdc-core-bundle-v1" #"dev-s-api-sfdc-core-bundle-v1-66kjgj.internal-j1jf81.irl-e1.eu1.cloudhub.io"
-    port: "443"
-    protocol: "HTTPS"
+    host: "uat-s-api-sfdc-core-bundle-v1"
+    port: "8081"
+    protocol: "HTTP"
     basepath: "/api"
     responseTimeout: "600000"
     reconnection:
       frequency: "2000"
       attempts: "2"
     clientid: "b2f7dc7dc6fb46eab3f9dc9d4a3fdd17"
-      

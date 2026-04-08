@@ -1,0 +1,44 @@
+%dw 2.0
+
+type auto_ccebc508_bae9_4168_ba07_df688498bdda_Output_Payload = Array<{  duration: {    seconds: Number,     start: String,     end: String | Null,     _?: Any  },   include: Array<String>, 
+  resources: Array<{    duration: anonymousType_1,     contained?: Array<{      rows: {        processed: Number,         total: Number,         blockSize: Number,         skipped: Number,         _?: Any      },       resourceType: String,       _?: Any    }> | Null, 
+    dates: {
+      from: String | Null, 
+      to: String | Null, 
+      _?: Any
+    }, 
+    rows: anonymousType_15, 
+    status: "Stopped" | "Complete" | "Running" | "Error", 
+    resourceType: String, 
+    _?: Any
+  }>, 
+  dates: anonymousType_24, 
+  exclude: Array<String>, 
+  status: "Stopped" | "Complete" | "Running" | "Error", 
+  _?: Any
+}>
+type anonymousType_15 = {
+  processed: Number, 
+  total: Number, 
+  blockSize: Number, 
+  skipped: Number, 
+  _?: Any
+}
+
+
+type anonymousType_1 = {
+  seconds: Number, 
+  start: String, 
+  end: String | Null, 
+  _?: Any
+}
+
+
+type anonymousType_24 = {
+  from: String | Null, 
+  to: String | Null, 
+  _?: Any
+}
+
+
+

@@ -1,10 +1,14 @@
 {
-  "minMuleVersion": "4.6.0",
-  	"secureProperties": [
-  	"secure::mq.global.clientSecret",
-  	"secure::emr.admin.clientSecret",
-  	"secure::sfdc.keystore.password",
-  	"secure::sfdc.administration.clientSecret",
-  	"secure::sfdc.bundle.clientSecret"
-  ]
+    "minMuleVersion": "4.9.0",
+    "javaSpecificationVersions": ["17"],
+    "secureProperties": [
+        "secure::mq.global.clientSecret",
+        "anypoint.platform.client_id",
+        "anypoint.platform.client_secret",
+        "secure::emr.admin.clientSecret",
+        "secure::emr.admin.APIKey.primary",
+        "secure::sfdc.keystore.password",
+        "secure::sfdc.administration.clientSecret",
+        "secure::sfdc.bundle.clientSecret"
+    ]
 }

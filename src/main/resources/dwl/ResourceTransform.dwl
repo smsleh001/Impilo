@@ -137,7 +137,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
 			        "value": "urn:organization:global:" ++ orgIdentifierValue
 			      }
 			    ),
-		    "active": true,
+		    "active": r.resource.active,
 		    "type": [
 		      {
 		        "coding": [
@@ -159,7 +159,7 @@ fun fix(op : "PractitionerRole", resources, parentObjectList) = flatten(resource
     
     ("resource": {}
     ++
-    (r.resource - "identifier" - "organization" - "period")
+    (r.resource - "identifier" - "organization" - "period" - "active")
     ++
     {
         "period": {
@@ -481,7 +481,7 @@ fun createSouthAfricaId(resource, idsystem) = do {
     var idNumber = (resource.identifier filter ((i) -> (i.system == idsystem) or (i.'type'.coding[0].system == idsystem)or (i.'type'.coding[0].code == 'SAID'))) default []
     ---
     if(!isEmpty(idNumber))
-        createIdentifier("usual","urn:country:identity:id", "urn:za:identity:" ++ idNumber[0].value)
+        createIdentifier("usual","urn:country:identity:id", "urn:za:identity:" ++ removeSpecialCharacters(idNumber[0].value))
     else
         {}
 }
@@ -490,7 +490,7 @@ fun createPassport(resource, idsystem) = do {
     var idNumber = (resource.identifier filter ((i) -> (i.system == idsystem) or (i.'type'.coding[0].system == idsystem)or (i.'type'.coding[0].code == 'PPN'))) default []
     ---
     if(!isEmpty(idNumber))
-        createIdentifier("usual","urn:country:passport:id", "urn:undefined:passport:" ++ idNumber[0].value ++ "_" ++ resource.birthDate)
+        createIdentifier("usual","urn:country:passport:id", "urn:undefined:passport:" ++ (removeSpecialCharacters(idNumber[0].value)) ++ "_" ++ resource.birthDate)
     else
         {}
 }

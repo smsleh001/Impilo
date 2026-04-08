@@ -11,7 +11,7 @@ fun globalIdentifier(resource) = do {
 	{
 		"use": "official",
 		"system": "urn:custom:global:id",
-		"value": "urn:" ++ lower(resource.resourceType) ++ ":global:" ++ globalId
+		"value": "urn:" ++ lower(resource.resourceType) ++ ":global:" ++ (globalId default "")
 	} 
 }
 
@@ -36,7 +36,7 @@ fun getGlobalIdentifier(resource) = do {
 fun buildLinkIdentifier(system, resource, value) = {
 	"use": "official",
 	"system": "urn:custom:sourcesystem:fhrid",
-	"value": "urn:" ++ system ++ ":" ++ resource ++ ":" ++ value
+	"value": "urn:" ++ system ++ ":" ++ resource ++ ":" ++ (value default "")
 } 
 
 /**
@@ -67,7 +67,6 @@ fun addLinkIdentifier(payload) = payload - "identifier" ++ ("identifier": payloa
 
 
 fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ (payload - "identifier")
-//fun changeResourceContext(payload, removeIdentifiersList, identifiersList, id) = { "id": id } ++ { "identifier": doIdentifiers(removeIdentifiersList,payload)} ++ replaceManagingOrganization(identifiersList,replacePartOf(identifiersList,payload.partOf)) ++ (payload - "partOf" - "managingOrganization" - "identifier" - "id")
 
 fun changeResourceContext(payload) = changeResourceContext(payload, [], [], "")
 
@@ -90,7 +89,7 @@ fun doIdentifiers(removeList, payload) = do {
 	            {
 	                "use": "usual",
 	                "system": "urn:custom:sourcesystem:fhirid",
-	                "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ payload.id
+	                "value": "urn:" ++ lower(payload.resourceType default "") ++ ":" ++ lower(sourceSystemName) ++ ":" ++ (payload.id default "")
 	            }
 	        ]
         
@@ -133,7 +132,7 @@ fun buildManaginOrganization(identifiersList, payload) = do {
 	        "identifier": {
 	            "use": "usual",
 	              "system": "urn:custom:sourcesystem:fhirid",
-	            "value": "urn:organization" ++ ":" ++ lower(Mule::p('emr.sourceSystem')) ++ ":" ++ matchItem.destination.identifier
+	            "value": "urn:organization" ++ ":" ++ lower(Mule::p('emr.sourceSystem')) ++ ":" ++ (matchItem.destination.identifier default "")
 	        },
 	        "display": "Organization"
 	    },

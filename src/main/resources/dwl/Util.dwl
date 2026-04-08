@@ -133,9 +133,9 @@ fun formatDate(fieldName, fieldValue) =
  */	
 fun getPatientReference(idNo, passportNo, countryName, dateOfBirth) =
 	if (!isEmpty(idNo))
-		"urn:za:identity:" ++ idNo
+		"urn:za:identity:" ++ removeSpecialCharacters(idNo)
 	else if (!isEmpty(passportNo))
-		"urn:" ++ getMappedValue("country", countryName, "undefined") ++ ":passport:" ++ passportNo ++ "_" ++ dateOfBirth as Date {format: 'yyyy/MM/dd'} as String {format: "yyyy-MM-dd"}
+		"urn:" ++ getMappedValue("country", countryName, "undefined") ++ ":passport:" ++ removeSpecialCharacters(passportNo) ++ "_" ++ dateOfBirth as Date {format: 'yyyy/MM/dd'} as String {format: "yyyy-MM-dd"}
 	else null
 	
 /**
@@ -150,3 +150,9 @@ fun getPatientIdentitySource(idNo, passportNo) =
 	else if (!isEmpty(passportNo))
 		"urn:country:passport:id"
 	else null
+	
+fun removeSpecialCharacters(pString) = 
+	upper(pString replace /[^a-z0-9A-Z]/ with "")
+	
+fun removeSpaces(pString) = 
+	upper(pString replace " " with "")

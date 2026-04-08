@@ -157,8 +157,19 @@ payload ]]></ee:set-payload>
 </until-successful>
 			<error-handler >
 				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1b4c76f4-15d3-4fca-8483-9308b2d337b3" >
-					<anypoint-mq:nack doc:name="Nack" doc:id="ebcf83dc-7b42-4e73-88ed-1c1371465a36" config-ref="Anypoint_MQ_Config" ackToken="#[vars.token]" />
-				</on-error-continue>
+					<ee:transform doc:name="errorMessage" doc:id="a4c1ebf5-992f-4f13-b2eb-95be6d4ae36f" >
+						<ee:message >
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable variableName="errorMessage" ><![CDATA[payload]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<anypoint-mq:publish doc:name="Publish Error" doc:id="43e2573c-ef02-40e4-8664-1390a8090a6a" config-ref="Anypoint_MQ_Config" destination="${mq.publishError.name}">
+						<anypoint-mq:body><![CDATA[#[vars.errorMessage]]]></anypoint-mq:body>
+					</anypoint-mq:publish>
+					<anypoint-mq:ack doc:name="Ack" doc:id="f8ce3243-5636-4c4f-aa3e-60d5cbf08d51" config-ref="Anypoint_MQ_Config" ackToken="#[vars.token]" />
+				
+</on-error-continue>
 			</error-handler>
 		</try>
 	
@@ -170,6 +181,8 @@ payload ]]></ee:set-payload>
 			<logger level="DEBUG" doc:name="Logger - Block Request" doc:id="905a6a77-556f-4ff3-874d-c8e115d53adb" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"request": payload&#10;}]' category="Request" />
 			<set-variable value="#[%dw 2.0&#10;output application/json&#10;var selectIdentifier = Mule::p('emr.resource.' ++ vars.resourceType ++ '.selectIdentifier')&#10;var resources = payload.resource filter ((item, index) -&gt; item.resourceType == vars.resourceType)&#10;---&#10;if(!isEmpty(selectIdentifier))&#10;	if(selectIdentifier == &quot;id&quot;)&#10;		// Add filter resourceType&#10;		resources[selectIdentifier] default []&#10;	else&#10;		(resources.identifier[?$.system == selectIdentifier] default []).value&#10;else&#10;	[]]" doc:name="Set Select List" doc:id="487d4c6e-4aca-4b60-aea7-acb58eac99da" variableName="selectList" />
 			<set-payload value="#[%dw 2.0&#10;import wrapBundleEntries from dwl::Util&#10;output application/json&#10;---&#10;wrapBundleEntries(payload)]" doc:name="Wrap Payload" doc:id="5fe820df-2212-4b41-b76f-18c23766bbb2" />
+			<set-variable value="#[payload.entry distinctBy ((item) -&gt; item.resource.identifier)]" doc:name="Remove entry duplicates" doc:id="6d93afe3-c73e-4668-8607-5ddb2d871f97" variableName="entry"/>
+			<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"resourceType": payload.resourceType,&#10;	"type": payload."type",&#10;	"total": payload.total,&#10;	"entry": vars.entry&#10;}]' doc:name="Set Payload" doc:id="9b8586dd-2fbb-47ef-a3d8-debe0ec9fae0" />
 			<set-variable value="#[payload]" doc:name="Save Payload" doc:id="78695250-8415-4e52-9067-292c51dbd720" variableName="retainPayload" />
 			<choice doc:name="Choice" doc:id="803ddeb0-bb65-414e-85ef-ef6ee4f7926b">
 				<when expression="!Mule::p('skipWrite')">
@@ -188,7 +201,8 @@ output application/json
 ---
 read(payload, "application/json")]]]></anypoint-mq:body>
 						</anypoint-mq:publish>
-					</until-successful>
+					
+</until-successful>
 				</when>
 			</choice>
 			<set-payload value="#[vars.retainPayload]" doc:name="Restore Payload" doc:id="a8c23032-791f-4a3b-8e6e-78eee884f651" />

@@ -43,7 +43,7 @@ schedule:
   
 process:
   defaults:
-    fromDate: "2024-08-30T00:00:00"
+    fromDate: "2026-02-11T15:00:00"
     include: "Organization,Location,Practitioner,PractitionerRole,InsurancePlan,Patient,Encounter"
     blockSize: "40" 
     timeout: "6"
@@ -181,9 +181,9 @@ emr:
               
   admin:  
     protocol: "HTTPS"
-    host: "FHIR.lifehealthcare.co.za"
+    host: "pazulhcapim01.azure-api.net"
     port: "443"
-    basePath: "/ImpiloFHIR"
+    basePath: "/ImpiloFhirAPI/v4"
     responseTimeout: "60000"
     reconnection:
       frequency: "2000"
@@ -193,7 +193,6 @@ emr:
     scopes: "api://e827930b-93dc-4674-875d-d930fb3d5bdb/.default"
     domain: "lhc"
     username: "mutesoftnonpro"
-    password: "1Health@1234"
 
 sfdc:
   keystore:
