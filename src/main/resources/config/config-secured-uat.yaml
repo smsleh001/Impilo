@@ -14,7 +14,7 @@ sfdc:
 
 emr:
   admin:
-    clientSecret: "![xmyjfi894Ycj6CVYtbcj/ldaDkamq3PdpM8j88+j4X6KAhTyU/CLTNzgHXWE5FoB]"
+    clientSecret: "![aBexxUvnIzMQ/IXTOi5poPHmPsgUik5LQanPgGTNSJbf2QiYaOO5ivyz5+Ep6lju]"
     APIKey:
       primary: "![OmfdNyLRlSMfN9NWML6hTQTEF446eleNsQUm3KoMLyW8CQB0lchB5CuD57T1WpXa]"
       secondary: "![ye/9s3aKmkrm67yC+M62c46Z8d1fpYgbIw8x+EOWH2iGk7+jTP9zA1S4/m4JQOK2]"
