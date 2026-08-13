@@ -19,7 +19,7 @@
 	<munit:test name="healthcloud-consume-process-test" description="Posts a queued bundle and acknowledges it">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{accepted: true}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{accepted: true}]" />
 			</munit-tools:mock-when>
 			<munit-tools:mock-when processor="anypoint-mq:ack">
 				<munit-tools:then-return />
@@ -72,7 +72,7 @@
 	<munit:test name="healthcloud-patient-list-test" description="Extracts patient identifiers from a mocked Admin API response">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" />
 			</munit-tools:mock-when>
 		</munit:behavior>
 		<munit:execution>
@@ -87,7 +87,7 @@
 	<munit:test name="healthcloud-impilo-list-test" description="Extracts Impilo identifiers from a mocked Admin API response">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" />
 			</munit-tools:mock-when>
 		</munit:behavior>
 		<munit:execution>
@@ -102,7 +102,7 @@
 	<munit:test name="healthcloud-coverage-ids-test" description="Captures coverage identifiers and restores the Impilo payload">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" />
 			</munit-tools:mock-when>
 		</munit:behavior>
 		<munit:execution>
