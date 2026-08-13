@@ -444,7 +444,7 @@
 	<munit:test name="implementation-healthcheck-impilo-test" description="Returns success for a mocked Impilo response">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" />
 			</munit-tools:mock-when>
 		</munit:behavior>
 		<munit:execution>

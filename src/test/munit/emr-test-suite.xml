@@ -55,7 +55,7 @@
 	<munit:test name="emr-flow-last-page-test" description="Reads a mocked final EMR page">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
-				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: [], link: []}]" mediaType="application/json" />
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: [], link: []}]" />
 			</munit-tools:mock-when>
 			<munit-tools:mock-when processor="anypoint-mq:publish">
 				<munit-tools:then-return />
