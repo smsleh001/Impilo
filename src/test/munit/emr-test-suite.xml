@@ -89,7 +89,7 @@
 					resourceType: 'Bundle',
 					entry: [{resource: {resourceType: 'Patient', id: 'p1'}}],
 					link: [{relation: 'next', url: 'next'}]
-				}]" mediaType="application/json" />
+				}]" />
 			</munit-tools:mock-when>
 			<munit-tools:mock-when processor="flow-ref">
 				<munit-tools:with-attributes>
