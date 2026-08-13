@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="emr-test-suite.xml" />
+
+	<munit:test name="emr-process-resource-block-test" description="Builds an EMR resource bundle with collaborators mocked">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emrFlow']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:consume">
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{}]" mediaType="application/json" />
+				<munit:variables>
+					<munit:variable key="fetchParameters" value="#[{
+						resourceType: 'Patient',
+						inputParameters: {
+							select: [{
+								resource: 'Patient',
+								parameters: []
+							}]
+						}
+					}]" />
+				</munit:variables>
+			</munit:set-event>
+			<flow-ref name="emr-process-resource-block" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Bundle')]" />
+			<munit-tools:assert-that expression="#[vars.resourceCount]" is="#[MunitTools::equalTo(0)]" />
+			<munit-tools:verify-call processor="vm:consume" times="1" />
+		</munit:validation>
+	</munit:test>
+</mule>

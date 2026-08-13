@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="implementation-test-suite.xml" />
+
+	<munit:test name="implementation-scheduler-test" description="Runs scheduled orchestration with collaborators mocked">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-status-history']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-status']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="ee:transform">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="#['Build Payload']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{date_from: null, date_to: null, select: []}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{scheduled: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-scheduler" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.scheduled default true]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-resource-loop-vm-test" description="Delegates a VM message to the resource loop">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource-loop']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{processed: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{resourceType: 'Patient'}]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="implementation-sync-resource-loop-vm" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.processed]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+</mule>

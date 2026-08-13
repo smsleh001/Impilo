@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="interface-test-suite.xml" />
+
+	<munit:test name="fhir-main-test" description="Routes API requests">
+		<munit:behavior>
+			<munit-tools:mock-when processor="apikit:router">
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="fhir-to-fhir-sync-processor-main" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="source-status-api-test" description="Delegates source status">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-source-status']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="get:\source\status:application\json:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="start-sync-api-test" description="Delegates a full sync">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{}]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="post:\$sync:application\json:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="stop-resource-sync-api-test" description="Delegates resource stop">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource-stop']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" variables="#[{resourceType: 'Patient'}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:attributes value="#[{uriParams: {resourceType: 'Patient'}}]" />
+			</munit:set-event>
+			<flow-ref name="post:\$sync\(resourceType)\stop:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="start-resource-sync-api-test" description="Adds the requested resource and delegates sync">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" variables="#[{resourceType: 'Patient'}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{}]" mediaType="application/json" />
+				<munit:attributes value="#[{uriParams: {resourceType: 'Patient'}}]" />
+			</munit:set-event>
+			<flow-ref name="post:\$sync\(resourceType):application\json:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="sync-status-api-test" description="Delegates sync status">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process-status']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="get:\$sync\status:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="stop-sync-api-test" description="Delegates process stop">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process-stop']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="post:\$sync\stop:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="sync-history-api-test" description="Delegates sync history">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-process-history']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="get:\$sync\history:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="move-queues-api-test" description="Delegates queue movement">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-move-messages']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{mocked: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="post:\queues\move:application\json:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.mocked]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="impilo-healthcheck-api-test" description="Delegates Impilo healthcheck">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-healthcheck-impilo']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{status: 200}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="get:\healthcheck\(systemName):fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="queue-healthcheck-api-test" description="Delegates queue healthcheck">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-healthcheck-queue']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{status: 200}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="get:\healthcheck\(systemName)\queue:fhir-to-fhir-sync-processor-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+		</munit:validation>
+	</munit:test>
+</mule>
