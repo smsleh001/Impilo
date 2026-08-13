@@ -21,8 +21,14 @@
 			<set-variable variableName="currentProcessed" value="#[2]" />
 			<set-variable variableName="currentSkipped" value="#[1]" />
 			<flow-ref name="utility-update-resource-rows" />
+			<set-variable variableName="resourceType" value="Encounter" />
+			<flow-ref name="utility-set-resource-start" />
 			<set-variable variableName="containedBy" value="Encounter" />
+			<set-variable variableName="resourceType" value="Observation" />
+			<set-variable variableName="currentProcessed" value="#[1]" />
+			<set-variable variableName="currentSkipped" value="#[0]" />
 			<flow-ref name="utility-set-contained-values" />
+			<set-variable variableName="resourceType" value="Patient" />
 			<flow-ref name="utility-set-resource-complete" />
 			<flow-ref name="utility-set-process-complete" />
 			<flow-ref name="utility-get-status-history" />
@@ -114,5 +120,38 @@
 			<set-variable variableName="status" value="#[[{status: 'Running', resourceType: 'Patient'}]]" />
 			<flow-ref name="utility-validate-resource-start" />
 		</munit:execution>
+	</munit:test>
+
+	<munit:test name="utility-validate-resource-idle-test" description="Allows a completed resource to start again">
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<set-variable variableName="status" value="#[[{status: 'Complete', resourceType: 'Patient'}]]" />
+			<flow-ref name="utility-validate-resource-start" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.activeProcesses]" is="#[MunitTools::equalTo([])]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-validate-process-idle-test" description="Covers the current recursive call without recursing">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:id" whereValue="#['70d02ce4-7d81-425b-94ae-45dd394d32c9']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="status" value="#[[]]" />
+			<flow-ref name="utility-validate-process-start" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="flow-ref" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:id" whereValue="#['70d02ce4-7d81-425b-94ae-45dd394d32c9']" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
 	</munit:test>
 </mule>

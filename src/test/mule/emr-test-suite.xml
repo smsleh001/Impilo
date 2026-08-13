@@ -118,4 +118,36 @@
 			<munit-tools:verify-call processor="vm:publish" times="1" />
 		</munit:validation>
 	</munit:test>
+
+	<munit:test name="emr-flow-http-error-test" description="Publishes a mocked EMR connectivity failure">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return>
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<set-variable variableName="emrPayload" value="#[{
+				resourceType: 'Patient',
+				pageCount: 0,
+				pageSize: 25,
+				dates: {from: null, to: null},
+				queryParameters: '',
+				inputParameters: {select: []}
+			}]" />
+			<flow-ref name="emrFlow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::equalTo([])]" />
+			<munit-tools:verify-call processor="anypoint-mq:publish" times="1" />
+		</munit:validation>
+	</munit:test>
 </mule>
