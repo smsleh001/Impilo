@@ -367,6 +367,44 @@
 		</munit:validation>
 	</munit:test>
 
+	<munit:test name="implementation-set-resource-complete-next-page-test" description="Fetches a stored next page before signaling completion">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-resource-complete']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-next-page']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return variables="#[{nextPageBoolean: true, nextPage: {resourceType: 'Patient', pageCount: 1}}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emrFlow']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="queryParameters" value="?patient=1" />
+			<flow-ref name="implementation-set-resource-complete" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="flow-ref" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emrFlow']" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:verify-call processor="vm:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
 	<munit:test name="implementation-status-stop-history-test" description="Delegates status, stop, history, and resource stop operations">
 		<munit:behavior>
 			<munit-tools:mock-when processor="flow-ref">
@@ -433,6 +471,24 @@
 		<munit:validation>
 			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
 			<munit-tools:verify-call processor="anypoint-mq:nack" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-healthcheck-empty-queue-test" description="Returns success when the queue has no acknowledgement token">
+		<munit:behavior>
+			<munit-tools:mock-when processor="anypoint-mq:consume">
+				<munit-tools:then-return payload="#[{}]" attributes="#[{ackToken: null}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:nack">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-healthcheck-queue" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+			<munit-tools:verify-call processor="anypoint-mq:nack" times="0" />
 		</munit:validation>
 	</munit:test>
 </mule>

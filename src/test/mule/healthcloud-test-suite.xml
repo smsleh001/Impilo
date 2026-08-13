@@ -42,6 +42,33 @@
 		</munit:validation>
 	</munit:test>
 
+	<munit:test name="healthcloud-consume-process-error-test" description="Publishes and acknowledges a failed bundle">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return>
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:ack">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{resourceType: 'Bundle', type: 'batch', entry: []}]" mediaType="application/json" />
+				<munit:attributes value="#[{ackToken: 'test-token'}]" />
+			</munit:set-event>
+			<flow-ref name="healthcloud-consume-process" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="anypoint-mq:publish" times="1" />
+			<munit-tools:verify-call processor="anypoint-mq:ack" times="1" />
+		</munit:validation>
+	</munit:test>
+
 	<munit:test name="healthcloud-patient-list-test" description="Extracts patient identifiers from a mocked Admin API response">
 		<munit:behavior>
 			<munit-tools:mock-when processor="http:request">
