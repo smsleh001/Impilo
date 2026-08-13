@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="utility-test-suite.xml" />
+
+	<munit:test name="utility-process-complete-lifecycle-test" description="Tracks a resource and archives a completed process">
+		<munit:execution>
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<flow-ref name="utility-set-process-start" />
+			<set-variable variableName="resourceType" value="Patient" />
+			<flow-ref name="utility-set-resource-start" />
+			<set-variable variableName="resourceCount" value="#[3]" />
+			<set-variable variableName="currentProcessed" value="#[2]" />
+			<set-variable variableName="currentSkipped" value="#[1]" />
+			<flow-ref name="utility-update-resource-rows" />
+			<set-variable variableName="containedBy" value="Encounter" />
+			<flow-ref name="utility-set-contained-values" />
+			<flow-ref name="utility-set-resource-complete" />
+			<flow-ref name="utility-set-process-complete" />
+			<flow-ref name="utility-get-status-history" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-process-error-test" description="Marks and archives a failed process">
+		<munit:execution>
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<flow-ref name="utility-set-process-start" />
+			<flow-ref name="utility-set-process-error" />
+			<flow-ref name="utility-get-status" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-process-stop-test" description="Marks and archives a stopped process">
+		<munit:execution>
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<flow-ref name="utility-set-process-start" />
+			<flow-ref name="utility-set-process-stop" />
+			<flow-ref name="utility-get-status" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-resource-error-test" description="Marks a resource as failed">
+		<munit:execution>
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<flow-ref name="utility-set-process-start" />
+			<set-variable variableName="resourceType" value="Location" />
+			<flow-ref name="utility-set-resource-start" />
+			<flow-ref name="utility-set-resource-error" />
+			<flow-ref name="utility-get-status" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-resource-stop-test" description="Marks a resource as stopped">
+		<munit:execution>
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<flow-ref name="utility-set-process-start" />
+			<set-variable variableName="resourceType" value="Patient" />
+			<flow-ref name="utility-set-resource-start" />
+			<flow-ref name="utility-set-resource-stop" />
+			<flow-ref name="utility-get-status" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-next-page-roundtrip-test" description="Stores and retrieves pagination state">
+		<munit:execution>
+			<set-variable variableName="nextPage" value="#[{resourceType: 'Patient', pageCount: 1}]" />
+			<set-variable variableName="nextPageBoolean" value="#[true]" />
+			<flow-ref name="utility-store-next-page" />
+			<flow-ref name="utility-get-next-page" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.nextPageBoolean]" is="#[MunitTools::equalTo(true)]" />
+			<munit-tools:assert-that expression="#[vars.nextPage.pageCount]" is="#[MunitTools::equalTo(1)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="utility-validate-process-active-test" description="Rejects a second running process" expectedErrorType="PROCESS:ACTIVE">
+		<munit:execution>
+			<set-variable variableName="status" value="#[[{status: 'Running'}]]" />
+			<flow-ref name="utility-validate-process-start" />
+		</munit:execution>
+	</munit:test>
+
+	<munit:test name="utility-validate-resource-active-test" description="Rejects a second running resource" expectedErrorType="PROCESS:ACTIVE">
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<set-variable variableName="status" value="#[[{status: 'Running', resourceType: 'Patient'}]]" />
+			<flow-ref name="utility-validate-resource-start" />
+		</munit:execution>
+	</munit:test>
+</mule>

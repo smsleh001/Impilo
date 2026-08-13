@@ -4,11 +4,13 @@
 	xmlns:http="http://www.mulesoft.org/schema/mule/http"
 	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
 	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="
 		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 		http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+		http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
 
@@ -37,6 +39,107 @@
 			<munit-tools:assert-that expression="#[payload.accepted]" is="#[MunitTools::equalTo(true)]" />
 			<munit-tools:verify-call processor="http:request" times="1" />
 			<munit-tools:verify-call processor="anypoint-mq:ack" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="healthcloud-patient-list-test" description="Extracts patient identifiers from a mocked Admin API response">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="healthcloud-get-based-on-patient-list" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::equalTo([])]" />
+			<munit-tools:verify-call processor="http:request" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="healthcloud-impilo-list-test" description="Extracts Impilo identifiers from a mocked Admin API response">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="healthcloud-get-based-on-impilo-list" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::equalTo([])]" />
+			<munit-tools:verify-call processor="http:request" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="healthcloud-coverage-ids-test" description="Captures coverage identifiers and restores the Impilo payload">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="impiloPayload" value="#[{resourceType: 'Bundle', entry: []}]" />
+			<flow-ref name="Coverage-Ids" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.coverageIds]" is="#[MunitTools::equalTo([])]" />
+			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Bundle')]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="healthcloud-write-resources-test" description="Builds and publishes a resource bundle">
+		<munit:behavior>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['healthcloud-write-contained']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Organization" />
+			<set-variable variableName="submitResources" value="#[[{
+				resource: {
+					resourceType: 'Organization',
+					id: 'org-1',
+					identifier: [{system: 'urn:custom:global:id', value: 'org-1'}]
+				}
+			}]]" />
+			<flow-ref name="healthcloud-write-resources" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Bundle')]" />
+			<munit-tools:verify-call processor="anypoint-mq:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="healthcloud-write-contained-test" description="Stores Encounter parent identifiers without recursive calls">
+		<munit:behavior>
+			<munit-tools:mock-when processor="os:store">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Encounter" />
+			<set-variable variableName="selectList" value="#[[]]" />
+			<set-payload value="#[{
+				resourceType: 'Bundle',
+				entry: [{
+					resource: {
+						resourceType: 'Encounter',
+						identifier: [{system: 'urn:custom:global:id', value: 'enc-1'}],
+						subject: {reference: 'Patient/p1'}
+					}
+				}]
+			}]" />
+			<flow-ref name="healthcloud-write-contained" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="os:store" times="1" />
 		</munit:validation>
 	</munit:test>
 </mule>
