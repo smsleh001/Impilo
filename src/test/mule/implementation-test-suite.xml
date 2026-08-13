@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
 	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
 	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
 	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="
 		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 		http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+		http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+		http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
 
@@ -65,6 +73,422 @@
 		</munit:execution>
 		<munit:validation>
 			<munit-tools:assert-that expression="#[payload.processed]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-source-status-test" description="Executes the source status placeholder">
+		<munit:execution>
+			<flow-ref name="implementation-source-status" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-input-selections-empty-test" description="Keeps input without based-on selections">
+		<munit:execution>
+			<set-variable variableName="inputParameters" value="#[{select: []}]" />
+			<flow-ref name="implementation-input-selections" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.select]" is="#[MunitTools::equalTo([])]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-sync-process-test" description="Orchestrates a single mocked resource">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-process-start']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-resource-start']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource-OfType']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:consume">
+				<munit-tools:then-return payload="#[{}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-process-complete']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-status']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{status: 'Complete'}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{date_from: '2026-01-01T00:00:00', date_to: '2026-01-02T00:00:00', include: ['Patient'], select: []}]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="implementation-sync-process" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('Complete')]" />
+			<munit-tools:verify-call processor="vm:consume" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-setup-sync-resource-test" description="Sets up a requested resource">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:attributes value="#[{uriParams: {resourceType: 'Patient'}}]" />
+			</munit:set-event>
+			<flow-ref name="implementation-setup-sync-resource" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.resourceType]" is="#[MunitTools::equalTo('Patient')]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-sync-resource-of-type-test" description="Dispatches a resource without a configured sequence">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{dispatched: true}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:consume">
+				<munit-tools:then-return payload="#[{}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<flow-ref name="implementation-sync-resource-OfType" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.dispatched]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-sync-resource-test" description="Initializes and dispatches one resource">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:then-return payload="#[{dispatched: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<flow-ref name="implementation-sync-resource" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.pageSize]" is="#[MunitTools::greaterThan(0)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-sync-resource-process-test" description="Transforms and groups one resource">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource-process-transform']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{resourceType: 'Patient', id: 'p1'}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-sync-resource-write-group']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{written: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[[{resourceType: 'Patient', id: 'p1'}]]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="implementation-sync-resource-process" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.written]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-write-group-test" description="Writes a transformed resource group">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['healthcloud-write-resources']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{written: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<set-payload value="#[[{resource: {resourceType: 'Patient', id: 'p1'}}]]" />
+			<flow-ref name="implementation-sync-resource-write-group" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.writeResult.written]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-additional-transform-test" description="Executes the additional transform placeholder">
+		<munit:execution>
+			<flow-ref name="implementation-sync-resource-process-additional" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-transform-no-config-test" description="Leaves an unconfigured resource unchanged">
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Unknown" />
+			<set-payload value="#[{resourceType: 'Unknown', id: '1'}]" />
+			<flow-ref name="implementation-sync-resource-process-transform" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Unknown')]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-decoupled-publish-test" description="Publishes a resource read request to VM">
+		<munit:behavior>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="resourceType" value="Patient" />
+			<set-variable variableName="pageSize" value="#[10]" />
+			<set-variable variableName="process.timestamp.from" value="2026-01-01T00:00:00" />
+			<set-variable variableName="process.timestamp.to" value="2026-01-02T00:00:00" />
+			<set-variable variableName="queryParameters" value="" />
+			<set-variable variableName="inputParameters" value="#[{select: []}]" />
+			<flow-ref name="implementation-sync-resouce-block-decoupled" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Patient')]" />
+			<munit-tools:verify-call processor="vm:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-set-variables-test" description="Restores variables from a VM message">
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{
+					resourceType: 'Patient',
+					pageCount: 0,
+					pageSize: 25,
+					dates: {from: '2026-01-01T00:00:00', to: '2026-01-02T00:00:00'},
+					callLocation: 'admin',
+					queryParameters: '',
+					inputParameters: {select: []}
+				}]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="implementation-sync-set-variables" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.resourceType]" is="#[MunitTools::equalTo('Patient')]" />
+			<munit-tools:assert-that expression="#[vars.pageSize]" is="#[MunitTools::equalTo(25)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-resource-loop-empty-test" description="Completes an empty EMR response">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emr-process-resource-block']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" variables="#[{resourceCount: 0}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="os:retrieve">
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['implementation-set-resource-complete']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[{complete: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{
+					resourceType: 'Patient',
+					pageCount: 0,
+					pageSize: 25,
+					dates: {from: null, to: null},
+					callLocation: 'admin',
+					queryParameters: '',
+					inputParameters: {select: []}
+				}]" mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref name="implementation-sync-resource-loop" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.complete]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-set-resource-complete-test" description="Signals sequence and resource completion">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-resource-complete']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-next-page']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return variables="#[{nextPageBoolean: false}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="queryParameters" value="" />
+			<flow-ref name="implementation-set-resource-complete" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="vm:publish" times="2" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-set-resource-complete-next-page-test" description="Fetches a stored next page before signaling completion">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-set-resource-complete']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-get-next-page']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return variables="#[{nextPageBoolean: true, nextPage: {resourceType: 'Patient', pageCount: 1}}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emrFlow']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return payload="#[[]]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="queryParameters" value="?patient=1" />
+			<flow-ref name="implementation-set-resource-complete" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="flow-ref" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['emrFlow']" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:verify-call processor="vm:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-status-stop-history-test" description="Delegates status, stop, history, and resource stop operations">
+		<munit:behavior>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:then-return payload="#[{delegated: true}]" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-sync-process-stop" />
+			<flow-ref name="implementation-sync-process-status" />
+			<flow-ref name="implementation-sync-process-history" />
+			<flow-ref name="implementation-sync-resource-stop" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.delegated]" is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-move-messages-test" description="Moves one mocked MQ message">
+		<munit:behavior>
+			<munit-tools:mock-when processor="anypoint-mq:consume">
+				<munit-tools:then-return payload="#[{message: 'test'}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload value="#[{from: 'source', to: 'target', count: 1}]" />
+			<flow-ref name="implementation-move-messages" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call processor="anypoint-mq:consume" times="1" />
+			<munit-tools:verify-call processor="anypoint-mq:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-healthcheck-impilo-test" description="Returns success for a mocked Impilo response">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: []}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-healthcheck-impilo" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+			<munit-tools:verify-call processor="http:request" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-healthcheck-queue-test" description="Returns success for a mocked queue response">
+		<munit:behavior>
+			<munit-tools:mock-when processor="anypoint-mq:consume">
+				<munit-tools:then-return payload="#[{}]" attributes="#[{ackToken: 'test-token'}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:nack">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-healthcheck-queue" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+			<munit-tools:verify-call processor="anypoint-mq:nack" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="implementation-healthcheck-empty-queue-test" description="Returns success when the queue has no acknowledgement token">
+		<munit:behavior>
+			<munit-tools:mock-when processor="anypoint-mq:consume">
+				<munit-tools:then-return payload="#[{}]" attributes="#[{ackToken: null}]" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:nack">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref name="implementation-healthcheck-queue" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo(200)]" />
+			<munit-tools:verify-call processor="anypoint-mq:nack" times="0" />
 		</munit:validation>
 	</munit:test>
 </mule>
