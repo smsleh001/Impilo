@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
 	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
 	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
 	xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="
 		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
 		http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
@@ -45,6 +49,73 @@
 			<munit-tools:assert-that expression="#[payload.resourceType]" is="#[MunitTools::equalTo('Bundle')]" />
 			<munit-tools:assert-that expression="#[vars.resourceCount]" is="#[MunitTools::equalTo(0)]" />
 			<munit-tools:verify-call processor="vm:consume" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="emr-flow-last-page-test" description="Reads a mocked final EMR page">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{resourceType: 'Bundle', entry: [], link: []}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="emrPayload" value="#[{
+				resourceType: 'Patient',
+				pageCount: 0,
+				pageSize: 25,
+				dates: {from: '2026-01-01T00:00:00', to: '2026-01-02T00:00:00'},
+				queryParameters: '',
+				inputParameters: {select: []}
+			}]" />
+			<flow-ref name="emrFlow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload]" is="#[MunitTools::equalTo([])]" />
+			<munit-tools:verify-call processor="http:request" times="1" />
+			<munit-tools:verify-call processor="vm:publish" times="1" />
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="emr-flow-next-page-test" description="Stores a mocked next EMR page">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{
+					resourceType: 'Bundle',
+					entry: [{resource: {resourceType: 'Patient', id: 'p1'}}],
+					link: [{relation: 'next', url: 'next'}]
+				}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="flow-ref">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="name" whereValue="#['utility-store-next-page']" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="vm:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-variable variableName="emrPayload" value="#[{
+				resourceType: 'Patient',
+				pageCount: 0,
+				pageSize: 25,
+				dates: {from: null, to: null},
+				queryParameters: '',
+				inputParameters: {select: []},
+				resultList: []
+			}]" />
+			<flow-ref name="emrFlow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[vars.nextPageBoolean]" is="#[MunitTools::equalTo(true)]" />
+			<munit-tools:verify-call processor="vm:publish" times="1" />
 		</munit:validation>
 	</munit:test>
 </mule>
