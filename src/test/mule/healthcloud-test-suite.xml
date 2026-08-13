@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+	<munit:config name="healthcloud-test-suite.xml" />
+
+	<munit:test name="healthcloud-consume-process-test" description="Posts a queued bundle and acknowledges it">
+		<munit:behavior>
+			<munit-tools:mock-when processor="http:request">
+				<munit-tools:then-return payload="#[{accepted: true}]" mediaType="application/json" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:ack">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when processor="anypoint-mq:publish">
+				<munit-tools:then-return />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event>
+				<munit:payload value="#[{resourceType: 'Bundle', type: 'batch', entry: []}]" mediaType="application/json" />
+				<munit:attributes value="#[{ackToken: 'test-token'}]" />
+			</munit:set-event>
+			<flow-ref name="healthcloud-consume-process" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that expression="#[payload.accepted]" is="#[MunitTools::equalTo(true)]" />
+			<munit-tools:verify-call processor="http:request" times="1" />
+			<munit-tools:verify-call processor="anypoint-mq:ack" times="1" />
+		</munit:validation>
+	</munit:test>
+</mule>
